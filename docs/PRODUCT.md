@@ -115,10 +115,11 @@ com o computador ligado a uma TV.
     atalho `.url`, ou de um jogo que se reabre por outro programa (como os
     do app Xbox), é medido pelo processo da janela do jogo (D-37).
 -   **Emuladores:** as Configurações têm a aba "Emuladores", onde o usuário
-    escolhe um emulador suportado (por enquanto só o Yuzu) e indica o
+    escolhe um emulador suportado (o Yuzu e o PCSX2, D-39) e indica o
     executável dele. Ao adicionar um jogo, escolher uma ROM no campo
-    Executável, com o Yuzu configurado, já faz dele um jogo do Yuzu; o
-    launcher abre o jogo direto no emulador.
+    Executável, com o emulador dela configurado, já faz dele um jogo
+    daquele emulador (Switch no Yuzu, PlayStation 2 no PCSX2); o launcher
+    abre o jogo direto no emulador, sempre em tela cheia.
 -   **Pasta das ROMs:** um emulador configurado pode ter uma pasta de ROMs.
     Os arquivos `.nsp` e `.xci` soltos nela (sem subpastas, sem
     atualizações nem DLCs) viram jogos sozinhos, com o nome tirado do

@@ -112,6 +112,27 @@ describe('ROM folder scan', () => {
     expect(igdb.search).not.toHaveBeenCalled()
   })
 
+  it('adds the discs of the PCSX2 folder as PlayStation 2 games (D-39)', async () => {
+    createEmulatorRepository(db).set('pcsx2', 'E:\\PCSX2\\pcsx2-qt.exe')
+    createEmulatorRepository(db).setRomDirectory('pcsx2', ROMS)
+    files = [
+      'God of War (USA).iso',
+      'Simpsons, The - Hit & Run (Europe, Australia) (En,Fr,De,Es).iso',
+      'track 02.bin',
+      'Celeste.nsp'
+    ]
+    await library.scan()
+    expect(
+      games()
+        .map((g) => [g.title, g.origin])
+        .sort()
+    ).toEqual([
+      ['Celeste', 'yuzu'],
+      ['God of War', 'ps2'],
+      ['The Simpsons - Hit & Run', 'ps2']
+    ])
+  })
+
   it('skips a ROM a game already has, whatever the case of its path', async () => {
     files = ['Hades.nsp']
     await library.scan()

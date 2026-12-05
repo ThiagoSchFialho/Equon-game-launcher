@@ -97,7 +97,12 @@ describe('file browser', () => {
   it('filters by kind', () => {
     expect(listDirectory(dir, 'image').entries.map((e) => e.name)).toEqual(['Games', 'cover.png'])
     expect(listDirectory(dir, 'directory').entries.map((e) => e.name)).toEqual(['Games'])
-    expect(listDirectory(dir, 'rom').entries.map((e) => e.name)).toEqual(['Games', 'zelda.nsp'])
+    // Every emulator's games: a PS2 disc too (D-39).
+    expect(listDirectory(dir, 'rom').entries.map((e) => e.name)).toEqual([
+      'Games',
+      'game.iso',
+      'zelda.nsp'
+    ])
     expect(listDirectory(dir, 'emulator').entries.map((e) => e.name)).toEqual([
       'Games',
       'A.EXE',
@@ -120,11 +125,13 @@ describe('file browser', () => {
     expect(matchesPickKind('C:\\g\\x.url', 'executable')).toBe(true)
     expect(matchesPickKind('C:\\g\\x.url', 'emulator')).toBe(false)
     expect(matchesPickKind('C:\\g\\x.XCI', 'rom')).toBe(true)
-    expect(matchesPickKind('C:\\g\\x.iso', 'rom')).toBe(false)
-    for (const file of ['g.exe', 'g.url', 'g.nsp']) {
+    expect(matchesPickKind('C:\\g\\x.iso', 'rom')).toBe(true)
+    expect(matchesPickKind('C:\\g\\x.chd', 'rom')).toBe(true)
+    expect(matchesPickKind('C:\\g\\x.7z', 'rom')).toBe(false)
+    for (const file of ['g.exe', 'g.url', 'g.nsp', 'g.iso']) {
       expect(matchesPickKind(`C:\\g\\${file}`, 'game')).toBe(true)
     }
-    expect(matchesPickKind('C:\\g\\g.iso', 'game')).toBe(false)
+    expect(matchesPickKind('C:\\g\\g.zip', 'game')).toBe(false)
   })
 })
 

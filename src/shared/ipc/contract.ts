@@ -500,7 +500,7 @@ export interface EmulatorInfo {
   romExtensions: string[]
   /** null = not configured. */
   executablePath: string | null
-  /** Folder whose loose .nsp and .xci files become games; null when not set. */
+  /** Folder whose loose whole games (.nsp/.xci, .iso/.chd/...) become games; null when not set. */
   romDirectory: string | null
 }
 
@@ -518,7 +518,7 @@ export interface ManualGameForm {
   origin: string
   /** .exe or .url; empty for emulator games. */
   executablePath: string
-  /** ROM of an emulator game (Yuzu); null otherwise. */
+  /** ROM of an emulator game (Yuzu, PCSX2); null otherwise. */
   romPath: string | null
   arguments: string[]
   workingDirectory: string | null

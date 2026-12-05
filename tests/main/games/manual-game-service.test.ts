@@ -273,6 +273,14 @@ describe('manual game service', () => {
         romExtensions: ['.nsp', '.xci', '.nca', '.nro', '.nso'],
         executablePath: null,
         romDirectory: null
+      },
+      {
+        key: 'pcsx2',
+        name: 'PCSX2',
+        origin: 'ps2',
+        romExtensions: ['.iso', '.chd', '.cso', '.zso', '.gz', '.bin'],
+        executablePath: null,
+        romDirectory: null
       }
     ])
     writeFileSync(join(dir, 'yuzu.exe'), '')
@@ -289,7 +297,7 @@ describe('manual game service', () => {
       ok: false,
       error: { code: 'not-exe' }
     })
-    expect(await service.setEmulator('pcsx2', join(dir, 'yuzu.exe'))).toMatchObject({ ok: false })
+    expect(await service.setEmulator('dolphin', join(dir, 'yuzu.exe'))).toMatchObject({ ok: false })
     expect(await service.removeEmulator('yuzu')).toEqual({ ok: true, data: null })
     expect(service.listEmulators()[0].executablePath).toBeNull()
   })

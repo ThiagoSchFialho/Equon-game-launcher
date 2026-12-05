@@ -5,14 +5,16 @@ import { EMULATORS } from '../../core/domain'
 /** What the user is picking; decides which files are listed. */
 export type PickKind = 'executable' | 'game' | 'emulator' | 'rom' | 'image' | 'directory'
 
+/** The game files of every supported emulator (DATA_BASE_CONTEXT.md §3.12). */
+const ROM_EXTENSIONS = Object.values(EMULATORS).flatMap((emulator) => emulator.romExtensions)
+
 export const PICK_EXTENSIONS: Record<PickKind, readonly string[] | null> = {
   // Games: a native executable or a store .url shortcut.
   executable: ['.exe', '.url'],
   // The add form: the file decides whether it is a local game or an emulator's.
-  game: ['.exe', '.url', ...EMULATORS.yuzu.romExtensions],
+  game: ['.exe', '.url', ...ROM_EXTENSIONS],
   emulator: ['.exe'],
-  // Yuzu is the only supported emulator (DATA_BASE_CONTEXT.md §3.12).
-  rom: EMULATORS.yuzu.romExtensions,
+  rom: ROM_EXTENSIONS,
   image: ['.png', '.jpg', '.jpeg', '.webp'],
   directory: []
 }

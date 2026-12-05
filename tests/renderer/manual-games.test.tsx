@@ -870,7 +870,7 @@ describe('emulators in Settings', () => {
     await clickText('Configurações')
     await clickText('Emuladores')
     expect(await screen.findByText('Opcional — escolha a pasta das suas ROMs')).toBeTruthy()
-    expect(screen.getByText(/Os arquivos \.nsp e \.xci soltos/)).toBeTruthy()
+    expect(screen.getByText(/Os jogos soltos na pasta das ROMs/)).toBeTruthy()
 
     await click('Pasta das ROMs (Yuzu)')
     await clickText('Roms')

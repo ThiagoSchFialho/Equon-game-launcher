@@ -1,5 +1,5 @@
 /** Emulators the launcher supports (DATA_BASE_CONTEXT.md §3.12). */
-export const EMULATOR_KEYS = ['yuzu'] as const
+export const EMULATOR_KEYS = ['yuzu', 'pcsx2'] as const
 export type EmulatorKey = (typeof EMULATOR_KEYS)[number]
 
 export interface EmulatorDefinition {
@@ -27,6 +27,19 @@ export const EMULATORS: Record<EmulatorKey, EmulatorDefinition> = {
     folderExtensions: ['.nsp', '.xci'],
     // -f fullscreen, -g game path.
     argumentsFor: (romPath) => ['-f', '-g', romPath]
+  },
+  // D-39: PlayStation 2 games, through pcsx2-qt.exe (PCSX2 2.x, the Qt build).
+  pcsx2: {
+    key: 'pcsx2',
+    name: 'PCSX2',
+    origin: 'ps2',
+    romExtensions: ['.iso', '.chd', '.cso', '.zso', '.gz', '.bin'],
+    // Whole discs; a .bin is often one track of a .cue, and .gz is rare: added by hand.
+    folderExtensions: ['.iso', '.chd', '.cso', '.zso'],
+    // Always fullscreen (owner decision); -batch closes PCSX2 with the game, so the session
+    // follows the emulator's own process; -- ends the options, as the path may start with "-".
+    // https://pcsx2.net/docs/post/cli
+    argumentsFor: (romPath) => ['-fullscreen', '-batch', '--', romPath]
   }
 }
 

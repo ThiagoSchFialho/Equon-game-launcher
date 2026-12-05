@@ -79,7 +79,7 @@ Regras:
 
 - `origin` identifica a **fonte do registro**, não o estado de instalação. Os valores possíveis estão na tabela `ORIGINS` (3.10), não fixos no schema.
 - Jogos com `origin = 'steam'` devem ter `steam_id` (`CHECK (origin <> 'steam' OR steam_id IS NOT NULL)`).
-- Jogos da Epic, GOG e de outros launchers são cadastrados como `manual`. Jogos do Yuzu usam a origem `yuzu` (3.12).
+- Jogos da Epic, GOG e de outros launchers são cadastrados como `manual`. Jogos do Yuzu usam a origem `yuzu`, e os do PCSX2 a origem `ps2` (3.12).
 - Só jogos descobertos pelo adaptador da Steam usam `steam`; o usuário nunca escolhe `steam` ao adicionar um jogo.
 - `hidden` e `beated` começam em `0` e só mudam por ação do usuário.
 - `playtime` nunca é negativo. A regra de cálculo está em 3.8; para jogos Steam sincronizados, ver 3.11.
@@ -214,7 +214,7 @@ Configuração de lançamento de jogos **manuais**.
 | --- | --- | --- |
 | `game_id` | `INTEGER PRIMARY KEY` | FK para `GAMES(id)` com `ON DELETE CASCADE` |
 | `executable_path` | `TEXT` | Caminho do `.exe` ou do atalho `.url` do jogo; `NULL` em jogos de emulador |
-| `rom_path` | `TEXT` | Caminho da ROM em jogos de emulador (Yuzu); `NULL` nos demais. Migração `0003` |
+| `rom_path` | `TEXT` | Caminho da ROM em jogos de emulador (Yuzu, PCSX2); `NULL` nos demais. Migração `0003` |
 | `arguments` | `TEXT` | Lista JSON de argumentos (texto); `NULL` = sem argumentos; `CHECK (json_type(arguments) = 'array')` |
 | `working_directory` | `TEXT` | Diretório de trabalho; `NULL` = padrão |
 
@@ -225,7 +225,7 @@ Regras:
 - **Jogos do Yuzu (origem `yuzu`):** guardam só `rom_path`; o emulador vem da tabela `EMULATORS` (3.12) e é resolvido na hora de abrir, então trocar o `yuzu.exe` vale para todos os jogos. `arguments` e `working_directory` não são usados.
 - **Atalhos `.url` (decidido na Fase 4):** `executable_path` pode apontar para um atalho de internet do Windows. O processo principal lê o arquivo, extrai o endereço (`URL=`) e só aceita os protocolos `com.epicgames.launcher:` (Epic), `steam:`, `uplay:` (Ubisoft), `origin2:` e `link2ea:` (EA) e `battlenet:`, conferidos ao salvar e de novo ao abrir. O endereço é aberto pelo Windows (nunca por shell). Ao abrir o atalho com sucesso, `GAMES.time_last_played` passa a ser esse momento (decisão do dono do projeto, 2026-11-07), e ela também só avança. Desde a D-37 (decisão do dono do projeto, 2026-11-20), quando a janela do jogo aparece (as mesmas regras da imagem de abertura), uma sessão começa nesse momento e segue o processo dessa janela até ele fechar, contando para `playtime` como qualquer outra; sem janela do jogo em 3 minutos, não há sessão.
 - **Jogo que passa a vez a outro processo (D-37, 2026-11-20):** num jogo manual aberto pelo executável (não num jogo de ROM), o launcher observa por 60 s a partir da abertura as janelas do jogo (as mesmas regras da imagem de abertura). Uma janela do próprio processo aberto não muda nada. Se o processo aberto fecha dentro da espera, a sessão continua aberta, e a próxima janela do jogo num outro processo (como os jogos do app Xbox, que se reabrem por ele) passa a ser seguida até esse processo fechar. Sem outra janela até o fim da espera, a sessão fecha no momento em que o último processo fechou. Um processo que fecha depois da espera fecha a sessão na hora, como antes. Jogos da Steam e de ROM não mudam.
-- Todos os caminhos são **entrada não confiável**: validar se o arquivo existe e tem uma extensão permitida (`.exe`, `.url`, ROMs do Yuzu); nunca montar uma linha de comando como texto; passar argumentos como lista, sem shell.
+- Todos os caminhos são **entrada não confiável**: validar se o arquivo existe e tem uma extensão permitida (`.exe`, `.url`, ROMs dos emuladores suportados); nunca montar uma linha de comando como texto; passar argumentos como lista, sem shell.
 - Jogos da Steam são lançados por `steam://rungameid/<appid>` (D-17) e não usam esta tabela.
 - Jogos da Epic que só abrem pelo cliente oficial podem exigir outra forma de lançamento; validar na Fase 4.
 
@@ -344,11 +344,11 @@ Regras:
 
 ### 3.12 `EMULATORS` (decidido na Fase 4)
 
-Emuladores suportados pelo launcher e o executável que o usuário configurou para cada um. A lista de emuladores suportados fica no código e no `CHECK`; por enquanto só o **Yuzu**.
+Emuladores suportados pelo launcher e o executável que o usuário configurou para cada um. A lista de emuladores suportados fica no código e no `CHECK`: o **Yuzu** e, desde a D-39 (decisão do dono do projeto, 2026-12-05), o **PCSX2**.
 
 | Coluna | Tipo | Regras |
 | --- | --- | --- |
-| `key` | `TEXT PRIMARY KEY` | `CHECK (key IN ('yuzu'))`; igual à `key` da origem dos jogos desse emulador |
+| `key` | `TEXT PRIMARY KEY` | `CHECK (key IN ('yuzu', 'pcsx2'))` (migração `0025`, que recria a tabela e mantém as linhas). A origem dos jogos de cada emulador fica no código: `yuzu` para o Yuzu, `ps2` para o PCSX2 |
 | `executable_path` | `TEXT NOT NULL` | Caminho do executável do emulador (`.exe`), entrada não confiável |
 | `rom_directory` | `TEXT` | Pasta das ROMs (opcional), entrada não confiável: caminho absoluto de uma pasta existente, validado no processo principal. Migração `0014` |
 
@@ -357,12 +357,13 @@ Regras:
 - Configurado na aba "Emuladores" das Configurações; pode ser trocado ou removido.
 - **Pasta das ROMs (decisão do dono do projeto, 2026-11-07):** só para um emulador já configurado. Trocar o executável mantém a pasta; remover o emulador ou a pasta não remove os jogos que vieram dela.
   - Lida ao escolher a pasta, ao abrir o launcher e em "Atualizar biblioteca" (nunca na verificação de 10 s). Só os **arquivos soltos** nela: sem subpastas e sem atalhos/links, até 5000 itens.
-  - Viram jogos só os arquivos `.nsp` e `.xci` de jogos inteiros: atualizações (title ID entre colchetes terminando em `800`), conteúdo extra (title ID que não termina em `000`) e arquivos marcados `[UPD]`/`(DLC)` ficam de fora. Os outros formatos continuam podendo ser adicionados à mão.
+  - Viram jogos só os arquivos de jogos inteiros. No Yuzu, `.nsp` e `.xci`: atualizações (title ID entre colchetes terminando em `800`), conteúdo extra (title ID que não termina em `000`) e arquivos marcados `[UPD]`/`(DLC)` ficam de fora. No PCSX2, `.iso`, `.chd`, `.cso` e `.zso` (um `.bin` costuma ser uma faixa de um `.cue`, e `.gz` é raro: os dois entram só à mão). Os outros formatos continuam podendo ser adicionados à mão.
   - Cada ROM nova vira um jogo com a origem do emulador, `installed = 1` e o nome do arquivo sem a extensão, sem as etiquetas entre `[ ]` e `( )`, com `_` trocado por espaço e com o artigo de volta na frente quando o arquivo o põe no fim ("Legend of Zelda, The - Link's Awakening" vira "The Legend of Zelda - Link's Awakening"). Uma ROM que já é de algum jogo (comparando o caminho sem diferenciar maiúsculas) não é adicionada de novo. Uma pasta que não pode ser lida não adiciona nem muda nada.
   - Um jogo removido pelo usuário volta na próxima leitura enquanto a ROM estiver na pasta (as remoções não são guardadas, decisão do dono). Uma ROM que sumiu segue a regra de instalação de sempre (`installed = 0`).
   - Com o IGDB configurado, cada jogo novo é buscado pelo nome, um de cada vez. Só um resultado com **o mesmo nome** (sem diferenciar maiúsculas, acentos, ™/®/© e pontuação) preenche o jogo, sem confirmação do usuário (exceção à D-18): nome oficial, descrição, desenvolvedora, data, classificação, gêneros e artes. Nas artes, só a imagem de fundo vem primeiro do IGDB; logo, capa vertical, capa quadrada e cabeçalho vêm do SteamGridDB pelo mesmo nome, e o IGDB só cobre o logo e a capa vertical que faltarem (decisão do dono do projeto). Sem resultado igual, ou com falha, o jogo fica com o nome do arquivo, e o log do processo principal registra os nomes que o IGDB devolveu. Enquanto isso acontece, o rodapé mostra "Buscando dados das ROMs no IGDB…" com a contagem.
 - **Yuzu:** ROMs `.nsp`, `.xci`, `.nca`, `.nro` e `.nso`. O jogo abre com `yuzu.exe -f -g "<rom>"` (`-f` tela cheia, `-g` jogo), montado no processo principal como lista de argumentos, sem shell.
-- Estado de instalação de um jogo do Yuzu: existência da ROM (mesmas regras de 3.2). Sem o emulador configurado (ou com o executável ausente), o jogo não pode ser iniciado e a interface explica o motivo.
+- **PCSX2 (D-39):** jogos da origem `ps2` (PlayStation 2). Arquivos `.iso`, `.chd`, `.cso`, `.zso`, `.gz` e `.bin`. O jogo abre com `pcsx2-qt.exe -fullscreen -batch -- "<jogo>"`: sempre em tela cheia (decisão do dono do projeto); `-batch` fecha o PCSX2 junto com o jogo, então a sessão segue o processo do próprio emulador, como no Yuzu; `--` encerra as opções (o caminho pode começar com `-`). Montado no processo principal como lista de argumentos, sem shell. Formato conferido na documentação oficial (pcsx2.net/docs/post/cli) e no PCSX2 2.6.3 do dono.
+- Estado de instalação de um jogo de emulador: existência da ROM (mesmas regras de 3.2). Sem o emulador configurado (ou com o executável ausente), o jogo não pode ser iniciado e a interface explica o motivo.
 
 ### 3.13 `STEAM_IGNORED` (D-26)
 

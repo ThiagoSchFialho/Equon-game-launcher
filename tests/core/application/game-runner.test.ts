@@ -341,6 +341,22 @@ describe('game runner: emulators and shortcuts', () => {
     expect(runner.runningGameIds()).toEqual([id])
   })
 
+  it('starts PlayStation 2 games with PCSX2, fullscreen, and tracks them (D-39)', async () => {
+    const id = addGame('ps2', null, 'E:/PCSX2/roms/God of War (USA).iso')
+    await expect(runner.launch(id)).rejects.toMatchObject({ code: 'emulator-missing' })
+    createEmulatorRepository(db).set('pcsx2', 'E:/PCSX2/pcsx2-qt.exe')
+    existing.add('E:/PCSX2/pcsx2-qt.exe')
+    await runner.launch(id)
+    expect(launched.at(-1)).toEqual({
+      executablePath: 'E:/PCSX2/pcsx2-qt.exe',
+      arguments: ['-fullscreen', '-batch', '--', 'E:/PCSX2/roms/God of War (USA).iso'],
+      workingDirectory: null
+    })
+    expect(runner.runningGameIds()).toEqual([id])
+    // A ROM game: the emulator's own process, no wait for another window.
+    expect(windowWatchers.size).toBe(0)
+  })
+
   it('keeps a ROM game on its own process: no wait for a window when the emulator ends', async () => {
     const id = addGame('yuzu', null, 'D:/Switch/Zelda.nsp')
     createEmulatorRepository(db).set('yuzu', 'C:/Yuzu/yuzu.exe')

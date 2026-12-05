@@ -59,3 +59,41 @@ describe('ROMs of the folder', () => {
     expect(sameGameName('', '')).toBe(false)
   })
 })
+
+describe('PCSX2 (D-39)', () => {
+  const pcsx2 = EMULATORS.pcsx2
+
+  it('runs PlayStation 2 games, always fullscreen, closing with the game', () => {
+    expect(pcsx2.origin).toBe('ps2')
+    // The path ends the options: one starting with "-" is still a file.
+    expect(pcsx2.argumentsFor('E:\\PCSX2\\roms\\God of War (USA).iso')).toEqual([
+      '-fullscreen',
+      '-batch',
+      '--',
+      'E:\\PCSX2\\roms\\God of War (USA).iso'
+    ])
+  })
+
+  it('takes whole discs from the folder; a .bin or .gz only by hand', () => {
+    for (const name of ['a.iso', 'b.CHD', 'c.cso', 'd.zso']) {
+      expect(isBaseGameRom(pcsx2, name)).toBe(true)
+    }
+    for (const name of ['track.bin', 'disc.gz', 'game.cue', 'game.nsp', 'notes.txt']) {
+      expect(isBaseGameRom(pcsx2, name)).toBe(false)
+    }
+    expect(isBaseGameRom(yuzu, 'God of War (USA).iso')).toBe(false)
+  })
+
+  it("names the owner's discs as people read them", () => {
+    expect(romGameTitle('God of War (USA).iso')).toBe('God of War')
+    expect(romGameTitle('Gran Turismo 4 (USA) (v2.00).iso')).toBe('Gran Turismo 4')
+    expect(romGameTitle('Simpsons, The - Hit & Run (Europe, Australia) (En,Fr,De,Es).iso')).toBe(
+      'The Simpsons - Hit & Run'
+    )
+    expect(
+      romGameTitle(
+        'Grand Theft Auto - San Andreas (Europe, Australia) (En,Fr,De,Es,It) (v2.01).iso'
+      )
+    ).toBe('Grand Theft Auto - San Andreas')
+  })
+})

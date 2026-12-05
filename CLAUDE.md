@@ -1,6 +1,6 @@
 # CLAUDE.md — Equon Game Launcher
 
-Controller-first game launcher for Windows (Electron + React + TypeScript, embedded SQLite). One local user, one Steam account. Games come from Steam (automatic) and manual entries. There is **no** automatic Epic/GOG integration: those games are added manually. Origins are an extensible table (built-in `steam`, `manual`, `yuzu`, `ps2`; the user can add more, e.g. a new emulator); only `steam` has an automatic adapter. Emulators are a separate feature (`EMULATORS`, only Yuzu): Yuzu games store just the ROM and open with `yuzu.exe -f -g "<rom>"`. A configured emulator may have a ROM folder whose loose `.nsp`/`.xci` games are added automatically (`DATA_BASE_CONTEXT.md` §3.12).
+Controller-first game launcher for Windows (Electron + React + TypeScript, embedded SQLite). One local user, one Steam account. Games come from Steam (automatic) and manual entries. There is **no** automatic Epic/GOG integration: those games are added manually. Origins are an extensible table (built-in `steam`, `manual`, `yuzu`, `ps2`; the user can add more, e.g. a new emulator); only `steam` has an automatic adapter. Emulators are a separate feature (`EMULATORS`: Yuzu and PCSX2, D-39): their games store just the ROM; Yuzu opens them with `yuzu.exe -f -g "<rom>"`, PCSX2 (origin `ps2`) with `pcsx2-qt.exe -fullscreen -batch -- "<rom>"`. A configured emulator may have a ROM folder whose loose `.nsp`/`.xci` games are added automatically (`DATA_BASE_CONTEXT.md` §3.12).
 
 ## Language
 
@@ -10,7 +10,7 @@ Controller-first game launcher for Windows (Electron + React + TypeScript, embed
 
 ## Source of truth (read before coding)
 
-1. `docs/ARCHITECTURE.md` — decision log (D-01…D-38), process model, layers, security. **Start here.**
+1. `docs/ARCHITECTURE.md` — decision log (D-01…D-39), process model, layers, security. **Start here.**
 2. `docs/DATA_BASE_CONTEXT.md` — schema, integrity rules, sync rules.
 3. `docs/PRODUCT.md` — MVP scope and acceptance criteria.
 4. `docs/DESIGN_SYSTEM.md` and `design/` — visual tokens and mockups.

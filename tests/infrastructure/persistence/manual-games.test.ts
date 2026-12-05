@@ -95,11 +95,34 @@ describe('migration 0003', () => {
     expect(count(db, 'game_launch_configs')).toBe(0)
   })
 
-  it('only accepts supported emulators', () => {
+  it('only accepts supported emulators: Yuzu and, since 0025, PCSX2', () => {
     db.prepare("INSERT INTO emulators (key, executable_path) VALUES ('yuzu', 'C:/yuzu.exe')").run()
+    db.prepare("INSERT INTO emulators (key, executable_path) VALUES ('pcsx2', 'C:/p.exe')").run()
     expect(() =>
-      db.prepare("INSERT INTO emulators (key, executable_path) VALUES ('pcsx2', 'C:/p.exe')").run()
+      db
+        .prepare("INSERT INTO emulators (key, executable_path) VALUES ('dolphin', 'C:/d.exe')")
+        .run()
     ).toThrow(/CHECK/)
+  })
+})
+
+describe('migration 0025 (D-39)', () => {
+  it("keeps Yuzu's executable and ROM folder while it lets PCSX2 in", () => {
+    const fresh = openDatabase(':memory:')
+    migrate(fresh, migrations.slice(0, 24))
+    fresh
+      .prepare(
+        "INSERT INTO emulators (key, executable_path, rom_directory) VALUES ('yuzu', 'C:/y.exe', 'D:/roms')"
+      )
+      .run()
+    migrate(fresh, migrations)
+    expect(fresh.prepare('SELECT * FROM emulators').all()).toEqual([
+      { key: 'yuzu', executable_path: 'C:/y.exe', rom_directory: 'D:/roms' }
+    ])
+    fresh.prepare("INSERT INTO emulators (key, executable_path) VALUES ('pcsx2', 'E:/p.exe')").run()
+    expect(fresh.prepare("SELECT key FROM emulators WHERE key = 'pcsx2'").get()).toEqual({
+      key: 'pcsx2'
+    })
   })
 })
 
