@@ -73,7 +73,9 @@ const IMAGE_HOSTS = [
   /\.steamstatic\.com$/,
   /^steamcdn-a\.akamaihd\.net$/,
   /^cdn2\.steamgriddb\.com$/,
-  /^images\.igdb\.com$/
+  /^images\.igdb\.com$/,
+  // TheGamesDB's fanart (D-40).
+  /^cdn\.thegamesdb\.net$/
 ]
 
 export function isAllowedImageUrl(url: string): boolean {

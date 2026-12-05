@@ -57,6 +57,7 @@ describe('settings service', () => {
       steamGridDbKey: false,
       igdbClientId: false,
       igdbClientSecret: false,
+      theGamesDbKey: false,
       secretsAvailable: true,
       steamPath: 'C:\\Program Files (x86)\\Steam',
       refreshing: false,

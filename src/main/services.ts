@@ -218,7 +218,8 @@ export function createServices(
     credentials: () => ({
       steamId: users.getSteamId(),
       steamKey: secret('steam-api-key'),
-      gridKey: secret('steamgriddb-api-key')
+      gridKey: secret('steamgriddb-api-key'),
+      theGamesDbKey: secret('thegamesdb-api-key')
     }),
     clock,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -273,6 +274,7 @@ export function createServices(
     get: fetchGet,
     getBytes: createFetchBytes(MAX_ARTWORK_BYTES),
     gridKey: () => secret('steamgriddb-api-key'),
+    theGamesDbKey: () => secret('thegamesdb-api-key'),
     igdbGame: (id) => fetchIgdbGame(igdb, id),
     igdbSteamGame: (appId) => fetchIgdbSteamGame(igdb, appId),
     cacheDir: artworkCacheDir,

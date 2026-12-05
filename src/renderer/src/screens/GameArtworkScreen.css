@@ -94,6 +94,13 @@
   object-fit: contain;
 }
 
+/* As the screens show them: whole, with black bars (D-41). */
+.art-editor__preview[data-kind='background'],
+.art-editor__preview[data-kind='launch'],
+.art-editor__preview[data-kind='home'] {
+  background: var(--color-letterbox);
+}
+
 .art-editor__preview[data-kind='cover_portrait'] .art-editor__image {
   /* As the Home card shows it. */
   object-fit: fill;

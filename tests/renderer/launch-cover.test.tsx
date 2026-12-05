@@ -79,16 +79,16 @@ describe('the cover page', () => {
     expect(isCoverPage('#coverage')).toBe(false)
   })
 
-  it('shows the background, filling the screen', () => {
+  it('shows the whole background, any proportion, over the background color', () => {
     const image = page({ game: '7', art: 'background', version: 'v1' }).querySelector('img')
     expect(image?.getAttribute('src')).toBe('equon-art://game/7/background?v=v1')
-    expect(image?.style.objectFit).toBe('cover')
+    expect(image?.style.objectFit).toBe('contain')
   })
 
   it('shows the launch image the same way', () => {
     const image = page({ game: '7', art: 'launch', version: 'v1' }).querySelector('img')
     expect(image?.getAttribute('src')).toBe('equon-art://game/7/launch?v=v1')
-    expect(image?.style.objectFit).toBe('cover')
+    expect(image?.style.objectFit).toBe('contain')
   })
 
   it('without one, shows the logo whole', () => {

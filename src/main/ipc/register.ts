@@ -67,6 +67,10 @@ import {
   artworkEditSaveArgs,
   steamChoiceListSchema,
   gridAssetListSchema,
+  theGamesDbGameListSchema,
+  theGamesDbImageListSchema,
+  artworkEditTheGamesDbSearchArgs,
+  artworkEditTheGamesDbImagesArgs,
   artworkKindListSchema,
   artworkSearchArgs,
   duplicateListSchema,
@@ -451,6 +455,33 @@ export function registerIpcHandlers(origin: AppOrigin, deps: IpcDeps): void {
       resultSchema(artworkDraftSchema),
       trusted,
       (gameId, kind, choiceId) => deps.artworkEditor.fromSteam(gameId, kind, choiceId)
+    )
+  )
+  ipcMain.handle(
+    IpcChannel.artworkEditTheGamesDbSearch,
+    createValidatedHandler(
+      artworkEditTheGamesDbSearchArgs,
+      resultSchema(theGamesDbGameListSchema),
+      trusted,
+      (gameId, term) => deps.artworkEditor.theGamesDbSearch(gameId, term)
+    )
+  )
+  ipcMain.handle(
+    IpcChannel.artworkEditTheGamesDbImages,
+    createValidatedHandler(
+      artworkEditTheGamesDbImagesArgs,
+      resultSchema(theGamesDbImageListSchema),
+      trusted,
+      (gameId, theGamesDbId) => deps.artworkEditor.theGamesDbImages(gameId, theGamesDbId)
+    )
+  )
+  ipcMain.handle(
+    IpcChannel.artworkEditFromTheGamesDb,
+    createValidatedHandler(
+      artworkEditFromSteamArgs,
+      resultSchema(artworkDraftSchema),
+      trusted,
+      (gameId, kind, imageId) => deps.artworkEditor.fromTheGamesDb(gameId, kind, imageId)
     )
   )
   ipcMain.handle(

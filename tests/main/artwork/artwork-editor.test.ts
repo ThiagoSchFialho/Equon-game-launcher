@@ -43,6 +43,7 @@ let size: { width: number; height: number }
 /** When set, JPEGs measure this and PNGs `size`, to give images different proportions. */
 let jpgSize: { width: number; height: number } | null
 let gridKey: string | null
+let theGamesDbKey: string | null
 let json: unknown
 let igdbAnswer: IgdbResult<IgdbGameData | null>
 let igdbAsked: string[]
@@ -66,6 +67,7 @@ const build = (cacheDir: string): ArtworkEditor =>
     },
     getBytes,
     gridKey: () => gridKey,
+    theGamesDbKey: () => theGamesDbKey,
     igdbGame: async (id) => {
       igdbAsked.push(`game:${id}`)
       return igdbAnswer
@@ -88,6 +90,7 @@ beforeEach(() => {
   size = { width: 1920, height: 1080 }
   jpgSize = null
   gridKey = KEY
+  theGamesDbKey = KEY
   json = undefined
   igdbAnswer = { ok: true, data: igdbData }
   igdbAsked = []
@@ -148,11 +151,13 @@ describe('art editor: nothing changes until saved', () => {
 
   it('validates a file like any other art', () => {
     size = { width: 1000, height: 1000 }
-    expect(editor.fromFile(manualId, 'background', localImage())).toEqual({
+    expect(editor.fromFile(manualId, 'cover_portrait', localImage())).toEqual({
       ok: false,
       error: { code: 'wrong-proportion' }
     })
     expect(editor.fromFile(manualId, 'cover_square', localImage())).toMatchObject({ ok: true })
+    // The wide images take any proportion, shown whole (D-41).
+    expect(editor.fromFile(manualId, 'background', localImage())).toMatchObject({ ok: true })
     expect(editor.fromFile(manualId, 'logo', localImage('notes.txt', Buffer.from('x')))).toEqual({
       ok: false,
       error: { code: 'unsupported-type' }
@@ -429,90 +434,21 @@ describe('art editor: Steam gallery', () => {
     editor.begin(steamId)
   })
 
-  it('lists only images that fit a background, measuring their thumbnails', async () => {
+  it('lists every image, whatever its proportion, downloading none of them (D-41)', async () => {
     jpgSize = { width: 451, height: 338 }
-    const result = await editor.steamChoices(steamId)
-    expect(result).toEqual({ ok: true, data: [{ id: 1, store: true }] })
-    expect(await editor.steamThumbnail(2)).toBeNull()
-    expect(await editor.fromSteam(steamId, 'background', 2)).toEqual({
-      ok: false,
-      error: { code: 'not-found' }
-    })
-  })
-
-  it('accepts a thumbnail rounded to 600×337', async () => {
-    jpgSize = { width: 600, height: 337 }
-    const result = await editor.steamChoices(steamId)
-    expect(result.ok && result.data.length).toBe(2)
-  })
-
-  it('numbers what is left without gaps, keeping each image', async () => {
-    const WIDE = `${ASSETS}/ss_wide.jpg`
-    const OLD = `${ASSETS}/ss_old.jpg`
-    json = {
-      '620': {
-        success: true,
-        data: {
-          screenshots: [
-            { path_full: `${OLD}.full`, path_thumbnail: OLD },
-            { path_full: `${WIDE}.full`, path_thumbnail: WIDE }
-          ]
-        }
-      }
-    }
-    downloads.set(OLD, JPG)
-    downloads.set(WIDE, PNG)
-    downloads.set(`${WIDE}.full`, PNG)
-    jpgSize = { width: 1024, height: 768 }
     expect(await editor.steamChoices(steamId)).toEqual({
       ok: true,
-      data: [{ id: 1, store: false }]
+      data: [
+        { id: 1, store: true },
+        { id: 2, store: false }
+      ]
     })
-    expect(await editor.fromSteam(steamId, 'background', 1)).toMatchObject({ ok: true })
-    editor.save(steamId, [])
-    expect(artwork().get(steamId, 'background')?.sourceUrl).toBe(`${WIDE}.full`)
+    expect(getBytes).not.toHaveBeenCalled()
   })
 
-  it('has an empty list when nothing fits, which is not a failure', async () => {
-    size = { width: 1024, height: 768 }
+  it('has an empty list when Steam has no images, which is not a failure', async () => {
+    json = { '620': { success: true, data: {} } }
     expect(await editor.steamChoices(steamId)).toEqual({ ok: true, data: [] })
-  })
-
-  it('drops a thumbnail that did not download, and fails only when none did', async () => {
-    downloads.delete(THUMB)
-    expect(await editor.steamChoices(steamId)).toEqual({
-      ok: true,
-      data: [{ id: 1, store: true }]
-    })
-    editor.begin(steamId)
-    downloads.delete(RAW)
-    expect(await editor.steamChoices(steamId)).toEqual({
-      ok: false,
-      error: { code: 'download-failed' }
-    })
-  })
-
-  it('measures a few thumbnails at a time', async () => {
-    let open = 0
-    let most = 0
-    json = {
-      '620': {
-        success: true,
-        data: {
-          screenshots: Array.from({ length: 20 }, (_, i) => ({ path_full: `${ASSETS}/${i}.jpg` }))
-        }
-      }
-    }
-    getBytes.mockImplementation(async () => {
-      open += 1
-      most = Math.max(most, open)
-      await Promise.resolve()
-      open -= 1
-      return PNG
-    })
-    await editor.steamChoices(steamId)
-    expect(getBytes).toHaveBeenCalledTimes(20)
-    expect(most).toBeLessThanOrEqual(6)
   })
 
   it('never gives one id to two images: the browser may keep an image by its address', async () => {
@@ -592,15 +528,11 @@ describe('art editor: Steam gallery', () => {
     expect(artwork().get(steamId, 'background')).toBeNull()
   })
 
-  it('refuses an image of another proportion, and one it never listed', async () => {
+  it('takes an image of any proportion, and refuses one it never listed', async () => {
     downloads.set(FULL, PNG)
     await editor.steamChoices(steamId)
     size = { width: 1024, height: 768 }
-    expect(await editor.fromSteam(steamId, 'background', 2)).toEqual({
-      ok: false,
-      error: { code: 'wrong-proportion' }
-    })
-    expect(editor.draftImage('background')).toBeNull()
+    expect(await editor.fromSteam(steamId, 'background', 2)).toMatchObject({ ok: true })
     expect(await editor.fromSteam(steamId, 'background', 99)).toEqual({
       ok: false,
       error: { code: 'not-found' }
@@ -615,14 +547,12 @@ describe('art editor: Steam gallery', () => {
     })
   })
 
-  it('shows the thumbnails it measured without downloading them again', async () => {
+  it('downloads each thumbnail once, when it is shown', async () => {
     await editor.steamChoices(steamId)
-    expect(getBytes).toHaveBeenCalledTimes(2)
-    expect(getBytes).toHaveBeenCalledWith(RAW)
-    expect(getBytes).toHaveBeenCalledWith(THUMB)
     expect((await editor.steamThumbnail(2))?.mime).toBe('image/jpeg')
     await editor.steamThumbnail(2)
-    expect(getBytes).toHaveBeenCalledTimes(2)
+    expect(getBytes).toHaveBeenCalledTimes(1)
+    expect(getBytes).toHaveBeenCalledWith(THUMB)
     expect(await editor.steamThumbnail(99)).toBeNull()
 
     editor.end()
@@ -649,5 +579,162 @@ describe('art editor: Steam gallery', () => {
     const pending = editor.steamChoices(steamId)
     editor.end()
     expect(await pending).toEqual({ ok: false, error: { code: 'not-found' } })
+  })
+})
+
+describe('art editor: TheGamesDB gallery (D-40)', () => {
+  const ORIGINAL = 'https://cdn.thegamesdb.net/images/original/'
+  const THUMB = 'https://cdn.thegamesdb.net/images/thumb/'
+  const fanart = (id: number, resolution: string | null): object => ({
+    id,
+    type: 'fanart',
+    side: null,
+    filename: `fanart/77-${id}.jpg`,
+    resolution
+  })
+  const images = (entries: object[]): object => ({
+    code: 200,
+    status: 'Success',
+    remaining_monthly_allowance: 900,
+    extra_allowance: 0,
+    data: {
+      count: entries.length,
+      base_url: { original: ORIGINAL, thumb: THUMB, small: '', medium: '', large: '' },
+      images: { '77': entries }
+    }
+  })
+
+  it('searches on the platform of the game, and asks once per term in a visit', async () => {
+    json = {
+      code: 200,
+      data: {
+        count: 1,
+        games: [{ id: 77, game_title: 'Hollow Knight', release_date: '2017-02-24', platform: 1 }]
+      },
+      pages: { current: `https://api.thegamesdb.net/v1.1/Games/ByGameName?apikey=${KEY}` }
+    }
+    const result = await editor.theGamesDbSearch(manualId, ' Hollow ')
+    expect(result).toEqual({ ok: true, data: [{ id: 77, name: 'Hollow Knight', year: 2017 }] })
+    expect(JSON.stringify(result)).not.toContain(KEY)
+    const url = new URL(requested[0])
+    expect(url.searchParams.get('name')).toBe('Hollow')
+    expect(url.searchParams.get('filter[platform]')).toBe('1')
+    await editor.theGamesDbSearch(manualId, 'Hollow')
+    expect(requested).toHaveLength(1)
+  })
+
+  it('looks for a PlayStation 2 game among PlayStation 2 games', async () => {
+    const ps2 = createGameRepository(db).create({ origin: 'ps2', title: 'God of War' }).id
+    editor.begin(ps2)
+    json = { code: 200, data: { count: 0, games: [] } }
+    expect(await editor.theGamesDbSearch(ps2, 'God of War')).toEqual({ ok: true, data: [] })
+    expect(new URL(requested[0]).searchParams.get('filter[platform]')).toBe('11')
+  })
+
+  it('needs the key, and asks again after a failure', async () => {
+    theGamesDbKey = null
+    expect(await editor.theGamesDbSearch(manualId, 'Hollow')).toEqual({
+      ok: false,
+      error: { code: 'not-configured' }
+    })
+    expect(await editor.theGamesDbImages(manualId, 77)).toEqual({
+      ok: false,
+      error: { code: 'not-configured' }
+    })
+    expect(requested).toEqual([])
+    theGamesDbKey = KEY
+    json = { code: 500 }
+    expect(await editor.theGamesDbSearch(manualId, 'Hollow')).toMatchObject({ ok: false })
+    json = { code: 200, data: { count: 0, games: [] } }
+    expect(await editor.theGamesDbSearch(manualId, 'Hollow')).toEqual({ ok: true, data: [] })
+    expect(requested).toHaveLength(2)
+  })
+
+  it('lists every fanart, of any proportion, downloading none of them (D-41)', async () => {
+    json = images([
+      fanart(1, '1920x1080'),
+      fanart(2, '1024x768'),
+      fanart(3, null),
+      { id: 5, type: 'fanart', filename: '../../x.jpg', resolution: '1920x1080' },
+      { id: 'broken' }
+    ])
+    const result = await editor.theGamesDbImages(manualId, 77)
+    expect(result).toEqual({
+      ok: true,
+      data: [
+        { id: 1, screenshot: false, width: 1920, height: 1080 },
+        { id: 2, screenshot: false, width: 1024, height: 768 },
+        { id: 3, screenshot: false, width: null, height: null }
+      ]
+    })
+    const url = new URL(requested[0])
+    expect(url.pathname).toBe('/v1/Games/Images')
+    expect(url.searchParams.get('games_id')).toBe('77')
+    expect(url.searchParams.get('filter[type]')).toBe('fanart,screenshot')
+    expect(getBytes).not.toHaveBeenCalled()
+    downloads.set(`${THUMB}fanart/77-3.jpg`, PNG)
+    expect(await editor.theGamesDbThumbnail(3)).toMatchObject({ mime: 'image/png' })
+    expect(await editor.theGamesDbThumbnail(5)).toBeNull()
+    // A second wide image of the same game asks TheGamesDB nothing new.
+    await editor.theGamesDbImages(manualId, 77)
+    expect(requested).toHaveLength(1)
+  })
+
+  it('downloads the original of an image it listed, saved as from TheGamesDB', async () => {
+    json = images([fanart(1, '1920x1080')])
+    downloads.set(`${ORIGINAL}fanart/77-1.jpg`, JPG)
+    await editor.theGamesDbImages(manualId, 77)
+    expect(await editor.fromTheGamesDb(manualId, 'home', 9)).toEqual({
+      ok: false,
+      error: { code: 'not-found' }
+    })
+    expect(await editor.fromTheGamesDb(manualId, 'home', 1)).toMatchObject({ ok: true })
+    expect(editor.save(manualId, [])).toEqual({ ok: true, data: null })
+    expect(artwork().get(manualId, 'home')).toMatchObject({
+      source: 'thegamesdb',
+      sourceUrl: `${ORIGINAL}fanart/77-1.jpg`,
+      userSelected: true
+    })
+  })
+
+  it('adds up to 3 screenshots after the fanart, from the same request', async () => {
+    const shot = (id: number, resolution: string): object => ({
+      id,
+      type: 'screenshot',
+      filename: `screenshots/77-${id}.jpg`,
+      resolution
+    })
+    json = images([
+      shot(10, '1920x1080'),
+      shot(11, '640x480'),
+      shot(12, '1280x720'),
+      shot(13, '1920x1080'),
+      shot(14, '1920x1080'),
+      fanart(1, '1920x1080')
+    ])
+    expect(await editor.theGamesDbImages(manualId, 77)).toEqual({
+      ok: true,
+      data: [
+        { id: 1, screenshot: false, width: 1920, height: 1080 },
+        { id: 10, screenshot: true, width: 1920, height: 1080 },
+        { id: 11, screenshot: true, width: 640, height: 480 },
+        { id: 12, screenshot: true, width: 1280, height: 720 }
+      ]
+    })
+    expect(requested).toHaveLength(1)
+    downloads.set(`${ORIGINAL}screenshots/77-11.jpg`, PNG)
+    expect(await editor.fromTheGamesDb(manualId, 'background', 11)).toMatchObject({ ok: true })
+    expect(await editor.fromTheGamesDb(manualId, 'background', 13)).toEqual({
+      ok: false,
+      error: { code: 'not-found' }
+    })
+  })
+
+  it('has an empty list for a game with no fanart', async () => {
+    json = {
+      code: 200,
+      data: { count: 0, base_url: { original: ORIGINAL, thumb: THUMB }, images: [] }
+    }
+    expect(await editor.theGamesDbImages(manualId, 77)).toEqual({ ok: true, data: [] })
   })
 })

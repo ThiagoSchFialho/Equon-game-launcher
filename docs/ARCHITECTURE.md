@@ -88,6 +88,8 @@ When a decision is confirmed, change its status to **Accepted** and add a line t
 | D-37 | Manual games followed through their game window | Accepted | A manual game whose process hands off (an Xbox app game) or a `.url` shortcut is timed through the process of the game's window, watched by the runner for 60 s (3 min for `.url`); Steam and ROM games unchanged; see §3.36 |
 | D-38 | The user's own name for a game; titles sort without trademark signs | Accepted | `GAMES.display_title` (migration 0024), edited in a Steam game's form, shown, sorted and searched everywhere, never written by a sync; ™ ® © are ignored when sorting by title; see §3.37 |
 | D-39 | PCSX2 as a second emulator | Accepted | Like Yuzu: PlayStation 2 games (origin `ps2`) store only the disc and open with `pcsx2-qt.exe -fullscreen -batch -- "<rom>"`; a ROM folder adds .iso/.chd/.cso/.zso; migration 0025; see §3.38 |
+| D-40 | TheGamesDB fanart for the 16:9 images | Accepted | The user's own key (Conexões, `safeStorage`); "Editar artes" searches the game by name on its platform and offers its 16:9 fanart and up to 3 16:9 screenshots for the details, launch and Home images; only on request, never automatic; migration 0026; see §3.39 |
+| D-41 | Wide images of any proportion | Accepted | The details, launch and Home images take any proportion and show whole, with black bars (`--color-letterbox`); the Steam and TheGamesDB galleries list every image; automatic downloads still prefer 16:9; see §3.40 |
 | D-24 | Interface sounds | Accepted | Sounds on moving, confirming, going back and opening modals; on by default, `USERS.ui_sounds`; silent while a game runs; see §3.23 |
 | D-16 | Refresh frequency for `appdetails` metadata | Accepted | Fetched only when a game is discovered/added; failed fetches are retried (§3.14) |
 | D-17 | Steam launch mechanism | Accepted | `steam://rungameid/<appid>`, built in the main process (§3.12) |
@@ -613,6 +615,28 @@ Whether to offer a manual "refresh metadata" action for a single game is not dec
 
 **Schema.** `EMULATORS.key` takes `pcsx2` (migration 0025 rebuilds the table, since a `CHECK` cannot change in place, and keeps Yuzu's row). "Configure o Yuzu…" became "Configure o emulador deste jogo…".
 
+### 3.39 D-40 — TheGamesDB fanart for the 16:9 images (Accepted, after Phase 8)
+
+**Owner decisions (2026-12-05):** TheGamesDB (thegamesdb.net) is a fourth integrated art source, for the three 16:9 kinds only (`background`, `launch`, `home`), with the user's own API key. It was chosen over RAWG (more requests, but its images are screenshots) for its community fanart. It is **manual only**: nothing is downloaded by the artwork queue, so the small monthly allowance is spent only when the user asks.
+
+**API.** Formats from the official spec (`api.thegamesdb.net/spec.yaml`, read on 2026-12-05). The key goes in the `apikey` query parameter (the API takes it nowhere else): those URLs are never logged, errors never carry them, and the `pages` links of its answers, which repeat the key, are never read. Requests: `/v1.1/Games/ByGameName` (`name`, `filter[platform]`), `/v1/Games/Images` (`games_id`, `filter[type]=fanart,screenshot`: both in one request) and `/v1/API/Limit` for "Testar conexão", which does not spend the allowance. 401 and 403 are "invalid key", and 403 is also the monthly limit (the API does not tell them apart; the message says both). Answers are validated with zod, one broken entry does not cost the rest, and a file name must stay inside the CDN folder (`cdn.thegamesdb.net`, added to the image allowlist).
+
+**Allowance.** Not published by TheGamesDB. Forum reports (2026): a public key has 1000 requests per month per IP; a private key has a single pool that the Patreon can raise. "Testar conexão" shows what is left (`remaining_monthly_allowance` + `extra_allowance`). A gallery costs 2 requests (search and images); within one visit to "Editar artes" the answers are kept in memory, so a second 16:9 image of the same game costs nothing.
+
+**Flow.** A "Imagens do TheGamesDB" button on the three 16:9 panels, for any game. The search starts with the game's own title (`originalTitle` when the user renamed it, D-38) on the platform of its origin (`steam` and `manual` → PC 1, `ps2` → 11, `yuzu` → Switch 4971; a user's own origin searches every platform; ids checked on thegamesdb.net), and the user confirms the game. The gallery showed the 16:9 fanart, then up to 3 16:9 screenshots (since D-41, every fanart and up to 3 screenshots of any proportion, unmeasured; §3.40) ("Print 1"…; owner decision, same day; older games' screenshots are often 4:3 and left out): 16:9 by the reported `resolution`, or, when there is none, by measuring the thumbnail as the Steam gallery does (§3.18). Addresses stay in main; the renderer gets ids and thumbnails through `equon-art://thegamesdb/<id>`. The chosen original is validated like any download and waits until Salvar, saved with source `thegamesdb`.
+
+**Schema.** Migration 0026: `USERS.thegamesdb_api_key_encrypted` (`safeStorage`, like the other keys) and `GAME_ARTWORK.source` takes `thegamesdb` (the table is rebuilt, since a `CHECK` cannot change in place).
+
+### 3.40 D-41 — Wide images of any proportion (Accepted, after Phase 8)
+
+**Owner decision (2026-12-05):** the three images that expected 16:9 (`background`, `launch`, `home`) take any proportion. They are shown whole (`object-fit: contain`), and what the image does not fill is pure black, a new token `--color-letterbox` (`#000000`; the owner first chose `--color-background`, then black the same day): bars above and below for a wider image, at the sides for a narrower one. This holds on the game page, the launch cover, the Home background (still blurred and dimmed, D-25) and the previews of "Editar artes".
+
+**Validation.** `hasExpectedProportion` no longer checks those kinds (type, size and decoding still are); the covers keep theirs. A file, an IGDB image or a gallery image of any proportion is accepted.
+
+**Galleries.** The Steam gallery (§3.18) and TheGamesDB's (§3.39) list every image: no thumbnail is downloaded to measure it any more, so they open faster; a thumbnail is downloaded once, when shown. TheGamesDB shows every fanart and up to 3 screenshots, of any proportion.
+
+**Unchanged.** Automatic downloads still prefer 16:9: IGDB's background is the widest 16:9 image of at least 1280 px, and Steam's store backgrounds and screenshots are 16:9 anyway.
+
 ## 4. Inconsistencies found across the project docs
 
 Items 1–6 have accepted decisions (D-02, D-04 to D-08) and are now reflected in `DATA_BASE_CONTEXT.md` v0.2 and `PRODUCT.md` v0.2. Item 7 follows the Epic/GOG decision. Items 8–9 are housekeeping; item 9 (documentation language) is still open.
@@ -1016,6 +1040,8 @@ A change is ready when it meets its acceptance criteria, respects layer boundari
 | 2026-11-23 | 0.75 | "Sincronizar conquistas" on a game's achievements page syncs only that game. |
 | 2026-11-28 | 0.76 | D-38: the user's own name for a game (`GAMES.display_title`, migration 0024), and titles sorted without ™ ® © (§3.37). |
 | 2026-12-05 | 0.77 | D-39: PCSX2 as a second emulator, for PlayStation 2 games (migration 0025; §3.38). |
+| 2026-12-05 | 0.78 | D-40: TheGamesDB fanart for the 16:9 images, on request in "Editar artes" (migration 0026; §3.39). |
+| 2026-12-05 | 0.79 | D-41: the details, launch and Home images take any proportion, shown whole with black bars (§3.40). |
 | 2026-11-04 | 0.21 | Emulators move from a Library button and screen to a Settings tab. |
 | 2026-11-04 | 0.20 | Fullscreen presentation fix: `disable-direct-composition` at startup (§12). |
 | 2026-11-04 | 0.19 | Phase 6c: artwork queue (Steam `header_image` and `background_raw`, best-voted SteamGridDB covers and logo), image host allowlist, WebP header check, SteamGridDB search for manual games, duplicate review in Settings. |

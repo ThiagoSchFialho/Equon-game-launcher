@@ -19,6 +19,8 @@
   --color-warning: #e7b86a;
   --color-danger: #f07c7c;
   --color-footer: #080a0d;
+  /* Around a details, launch or Home image of another proportion (D-41). */
+  --color-letterbox: #000000;
   --color-success-bg: #268e60;
   --color-warning-bg: #f29700;
   --color-danger-bg: #bd4545;

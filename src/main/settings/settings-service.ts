@@ -60,6 +60,7 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
     steamGridDbKey: deps.users.getSecret('steamgriddb-api-key') !== null,
     igdbClientId: deps.users.getSecret('igdb-client-id') !== null,
     igdbClientSecret: deps.users.getSecret('igdb-client-secret') !== null,
+    theGamesDbKey: deps.users.getSecret('thegamesdb-api-key') !== null,
     secretsAvailable: deps.cipher.available(),
     steamPath: deps.steamPath(),
     refreshing: deps.steam.refreshing(),

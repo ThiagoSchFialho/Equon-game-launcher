@@ -18,7 +18,12 @@ const BUTTON = { updatePlaytime: false, scanComplete: true }
 let db: SqliteDatabase
 let responses: Map<string, { status: number; json: unknown }>
 let urls: string[]
-let credentials: { steamId: string | null; steamKey: string | null; gridKey: string | null }
+let credentials: {
+  steamId: string | null
+  steamKey: string | null
+  gridKey: string | null
+  theGamesDbKey?: string | null
+}
 let changes: number
 let online: SteamOnline
 let offline: boolean
@@ -324,6 +329,28 @@ describe('steam online: connection tests', () => {
     credentials = { steamId: STEAM_ID, steamKey: KEY, gridKey: KEY }
     answer('steamgriddb.com', 401, { success: false })
     expect(await online.testConnection('steamgriddb')).toEqual({
+      ok: false,
+      error: { code: 'invalid-key' }
+    })
+  })
+
+  it('tests TheGamesDB with its allowance endpoint, which tells what is left (D-40)', async () => {
+    expect(await online.testConnection('thegamesdb')).toEqual({
+      ok: false,
+      error: { code: 'not-configured' }
+    })
+    credentials = { steamId: null, steamKey: null, gridKey: null, theGamesDbKey: KEY }
+    answer('api.thegamesdb.net/v1/API/Limit', 200, {
+      remaining_monthly_allowance: 990,
+      extra_allowance: 0,
+      allowance_refresh_timer: 100
+    })
+    expect(await online.testConnection('thegamesdb')).toEqual({
+      ok: true,
+      data: { personaName: null, gamesVisible: true, remaining: 990 }
+    })
+    answer('api.thegamesdb.net/v1/API/Limit', 403, undefined)
+    expect(await online.testConnection('thegamesdb')).toEqual({
       ok: false,
       error: { code: 'invalid-key' }
     })

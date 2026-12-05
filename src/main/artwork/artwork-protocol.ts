@@ -10,7 +10,8 @@ import {
   parseArtworkUrl,
   parseDraftArtworkUrl,
   parseGridThumbnailUrl,
-  parseSteamChoiceUrl
+  parseSteamChoiceUrl,
+  parseTheGamesDbThumbnailUrl
 } from './artwork-url'
 
 /** Must run before the app is ready. */
@@ -25,7 +26,10 @@ export function handleArtworkProtocol(
   artwork: ArtworkRepository,
   achievements: AchievementRepository,
   cacheDir: string,
-  editor: Pick<ArtworkEditor, 'draftImage' | 'gridThumbnail' | 'steamThumbnail'>
+  editor: Pick<
+    ArtworkEditor,
+    'draftImage' | 'gridThumbnail' | 'steamThumbnail' | 'theGamesDbThumbnail'
+  >
 ): void {
   const served = (image: ServedImage | null): Response =>
     image
@@ -40,6 +44,8 @@ export function handleArtworkProtocol(
     if (assetId !== null) return served(await editor.gridThumbnail(assetId))
     const choiceId = parseSteamChoiceUrl(request.url)
     if (choiceId !== null) return served(await editor.steamThumbnail(choiceId))
+    const fanartId = parseTheGamesDbThumbnailUrl(request.url)
+    if (fanartId !== null) return served(await editor.theGamesDbThumbnail(fanartId))
     const iconTarget = parseAchievementIconUrl(request.url)
     if (iconTarget !== null) {
       const achievement = achievements.getById(iconTarget.id)

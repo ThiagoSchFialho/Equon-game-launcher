@@ -70,6 +70,7 @@ export const settingsInfo = (extra: Partial<SettingsInfo> = {}): SettingsInfo =>
   steamGridDbKey: false,
   igdbClientId: false,
   igdbClientSecret: false,
+  theGamesDbKey: false,
   secretsAvailable: true,
   steamPath: 'C:\\Program Files (x86)\\Steam',
   refreshing: false,
@@ -256,6 +257,9 @@ export function installFakeApi(
       fromGrid: async () => ({ ok: true, data: { version: 1 } }),
       steamChoices: async () => ({ ok: true, data: [] }),
       fromSteam: async () => ({ ok: true, data: { version: 1 } }),
+      theGamesDbSearch: async () => ({ ok: true, data: [] }),
+      theGamesDbImages: async () => ({ ok: true, data: [] }),
+      fromTheGamesDb: async () => ({ ok: true, data: { version: 1 } }),
       save: async () => ({ ok: true, data: null }),
       ...overrides.artworkEdit
     },

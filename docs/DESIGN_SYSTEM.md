@@ -380,6 +380,8 @@ de iluminação.
 
   `color.footer`           `#080A0D`      Rodapé com as dicas de botões (no Início, transparente)
 
+  `color.letterbox`        `#000000`      Faixas pretas ao redor das imagens dos detalhes, de abertura e da home que não preenchem o espaço (D-41; preto puro, decisão do dono do projeto)
+
   `color.success-bg`       `#268E60`      Fundo de mensagens de sucesso
 
   `color.warning-bg`       `#F29700`      Fundo de avisos
@@ -551,7 +553,7 @@ apenas de animação para mostrar que uma ação foi ativada.
 -   Start salva de qualquer ponto da tela, com a dica no rodapé.
 -   A capa vertical é mostrada como no Início: 2:3 e esticada. As outras mantêm a proporção.
 -   Só aparecem os botões de fontes que têm aquela arte. "Remover imagem" fica indisponível quando não há o que remover.
--   "Imagens da Steam" aparece só na imagem dos detalhes de jogos da Steam e abre uma galeria com o "Fundo da loja", quando o jogo tem um próprio, e as prints ("Print 1", "Print 2"...). Só são listadas imagens 16:9.
+-   "Imagens da Steam" aparece só na imagem dos detalhes de jogos da Steam e abre uma galeria com o "Fundo da loja", quando o jogo tem um próprio, e as prints ("Print 1", "Print 2"...). Desde a D-41 são listadas imagens de qualquer proporção. "Imagens do TheGamesDB" (D-40) aparece nas três imagens largas de qualquer jogo: as fanarts, com o tamanho, e até 3 prints.
 -   Ações de remover nesta tela e nas Configurações usam o ícone `delete.svg`.
 
 ### Adicionar e editar jogo
@@ -607,16 +609,18 @@ artes independentes; nenhuma é recortada a partir da outra.
 | `cover_square` | Capa quadrada (1:1) | Biblioteca (grade de cards) |
 | `cover_portrait` | Capa vertical, exibida em 2:3 e sempre esticada para caber inteira, sem corte nem barras (decisão do dono do projeto) | Início (cards de continuar jogando e recentes) |
 | `logo` | Logotipo, preferencialmente com transparência; `contain`, centralizado no seu espaço (sem logo, o nome do jogo, também centralizado) | Detalhes do jogo, sobre o fundo |
-| `background` | Imagem dos detalhes, 1920×1080 (16:9); assim chamada na interface (decisão do dono do projeto, 2026-11-22) | Detalhes do jogo, como arte dominante |
+| `background` | Imagem dos detalhes, de preferência 1920×1080 (16:9); assim chamada na interface (decisão do dono do projeto, 2026-11-22). Qualquer proporção, com `contain` e faixas de `--color-letterbox` (preto) (D-41) | Detalhes do jogo, como arte dominante |
 | `header` | Imagem larga (`header_image` da Steam, cerca de 2:1) | Lista de conquistas, miniatura de cada jogo |
-| `launch` | Imagem de abertura, 16:9, com `cover`; sem ela, usa-se o `background` | Tela inteira enquanto o jogo abre |
-| `home` | Imagem da home, 16:9, com `cover`; sem ela, usa-se o `launch` e, sem ele, o `background` (D-30) | Fundo do Início, desfocado e escurecido (D-25) |
+| `launch` | Imagem de abertura, de preferência 16:9, com `contain` e faixas de `--color-letterbox` (preto) (D-41); sem ela, usa-se o `background` | Tela inteira enquanto o jogo abre |
+| `home` | Imagem da home, de preferência 16:9, com `contain` e faixas de `--color-letterbox` (preto) (D-41); sem ela, usa-se o `launch` e, sem ele, o `background` (D-30) | Fundo do Início, desfocado e escurecido (D-25) |
 
 ### Regras
 
 -   Não esticar imagens para preencher proporções incompatíveis.
 -   Definir regras de `cover`/`contain` por componente e por tipo de
-    arte (o fundo 1920×1080 usa `cover`; o logotipo usa `contain`).
+    arte (as imagens dos detalhes, de abertura e da home usam `contain`,
+    inteiras, com faixas de `--color-letterbox` (preto) onde não preenchem, D-41;
+    o logotipo usa `contain`).
 -   Usar placeholders consistentes quando uma imagem estiver ausente,
     um por tipo de arte (cada um na proporção do seu tipo). A interface deve funcionar sem nenhuma arte.
 -   Jogos sem fundo 1920×1080 (decidido na Fase 3): o painel da arte

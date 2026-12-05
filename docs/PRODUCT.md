@@ -265,8 +265,8 @@ limitações, condições de teste e método de inicialização suportado.
 -   Gerenciamento de caminhos e atualização das bibliotecas. A pasta da
     Steam é sempre detectada (registro do Windows e pasta padrão); todas as
     bibliotecas vêm do `libraryfolders.vdf`, sem caminho manual.
--   Conexões: SteamID64 e chaves da Steam Web API e do SteamGridDB
-    (guardadas criptografadas), "Atualizar biblioteca", que também traz os
+-   Conexões: SteamID64 e chaves da Steam Web API, do SteamGridDB e do
+    TheGamesDB (guardadas criptografadas), "Atualizar biblioteca", que também traz os
     jogos comprados e não instalados da conta Steam.
 -   Aba "Emuladores" para indicar o executável de cada emulador suportado.
 -   Aba "Sistema" com as opções "Iniciar em tela cheia" e "Iniciar com o
@@ -366,15 +366,17 @@ limitações, condições de teste e método de inicialização suportado.
 ### 6.9 Artes e metadados
 
 -   Cada jogo pode ter seis artes: **capa quadrada** (Biblioteca),
-    **capa vertical 2:3** (Início, esticada para caber inteira), **logotipo**, **imagem dos detalhes
-    1920×1080**, **imagem de cabeçalho** (header) e **imagem de abertura**
+    **capa vertical 2:3** (Início, esticada para caber inteira), **logotipo**, **imagem dos detalhes**
+    (de preferência 1920×1080; como a de abertura e a da home, aceita qualquer
+    proporção e aparece inteira, com faixas pretas; D-41), **imagem de cabeçalho** (header) e **imagem de abertura**
     (mostrada enquanto o jogo abre; por padrão é a imagem dos detalhes, e o
     usuário pode escolher outra em "Editar artes").
 -   Fontes: Steam (`header_image` e capturas de tela dos metadados),
     SteamGridDB (capas quadrada e vertical e logotipo, com chave de API
     pessoal gratuita), IGDB (capa vertical, logotipo e imagem de fundo, com
-    um app próprio e gratuito da Twitch) e arquivos locais escolhidos pelo
-    usuário. Não usar buscas de imagens da web.
+    um app próprio e gratuito da Twitch), TheGamesDB (fanart e prints para as
+    imagens 16:9, com chave própria, só quando o usuário pede; D-40) e arquivos
+    locais escolhidos pelo usuário. Não usar buscas de imagens da web.
 -   Em jogos novos da Steam, com o IGDB configurado, o logotipo e a imagem
     de fundo vêm primeiro do IGDB, e o que ele não tiver vem da fonte
     anterior. A capa vertical vem do SteamGridDB e, se ele não tiver, do
@@ -420,8 +422,11 @@ limitações, condições de teste e método de inicialização suportado.
     vir do IGDB (menos a capa quadrada), de uma galeria do SteamGridDB (menos
     a imagem dos detalhes) ou de um arquivo do PC, e pode ser removida. Em jogos da
     Steam, a imagem dos detalhes também pode vir de uma galeria com o fundo da
-    loja e as prints em 16:9. Nada muda até o usuário salvar, e uma arte removida não
-    volta sozinha.
+    loja e as prints. Em qualquer jogo, as imagens largas (dos detalhes,
+    de abertura e da home) também podem vir de uma galeria do TheGamesDB,
+    com as fanarts e até 3 prints: o usuário confirma o jogo, buscado pelo nome na plataforma
+    da origem dele, e escolhe uma imagem. Nada muda até o usuário salvar,
+    e uma arte removida não volta sozinha.
 -   Os metadados da Steam (título, descrição, desenvolvedor, data,
     classificação indicativa e gêneros) e as artes são obtidos **apenas
     quando o jogo é descoberto ou adicionado**; não há atualização
@@ -456,7 +461,7 @@ limitações, condições de teste e método de inicialização suportado.
 -   Tratar caminhos e argumentos de executáveis como entradas não
     confiáveis.
 -   Não armazenar logins nem senhas de lojas no MVP.
--   As chaves de API (Steam Web API e SteamGridDB) são armazenadas
+-   As chaves de API (Steam Web API, SteamGridDB e TheGamesDB) são armazenadas
     criptografadas com os recursos do sistema (Electron `safeStorage`),
     só são descriptografadas no processo principal e nunca vão para a
     interface, para logs ou para mensagens de erro.
@@ -544,8 +549,9 @@ O MVP poderá ser considerado funcional quando:
     mesma forma.
 -   Jogos com launchers intermediários podem exigir estratégias
     específicas de monitoramento.
--   Metadados e imagens dependem de fontes externas (Steam e
-    SteamGridDB), chaves de API e limites de uso; as artes são
+-   Metadados e imagens dependem de fontes externas (Steam, SteamGridDB,
+    IGDB e TheGamesDB), chaves de API e limites de uso (o TheGamesDB tem uma
+    cota mensal pequena, por isso só é consultado quando o usuário pede); as artes são
     contribuídas pela comunidade e devem ficar apenas em cache pessoal e
     local, sem redistribuição.
 -   O seletor de arquivos nativo do Windows não é navegável com

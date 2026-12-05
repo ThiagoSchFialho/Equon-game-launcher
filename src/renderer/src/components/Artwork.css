@@ -16,6 +16,11 @@
 }
 .artwork--background {
   aspect-ratio: 16 / 9;
+  background: var(--color-letterbox);
+}
+/* Any proportion shows whole, with black bars (owner decision, D-41). */
+.artwork--background .artwork__image {
+  object-fit: contain;
 }
 .artwork--header {
   aspect-ratio: 460 / 215;

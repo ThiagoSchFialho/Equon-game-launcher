@@ -88,9 +88,10 @@ describe('Editar artes', () => {
     expect(buttons('Capa vertical')).toEqual([igdb, grid, file, remove])
     expect(buttons('Capa quadrada')).toEqual([grid, file, remove])
     expect(buttons('Logo')).toEqual([igdb, grid, file, remove])
-    expect(buttons('Imagem dos detalhes')).toEqual([igdb, 'Imagens da Steam', file, remove])
-    expect(buttons('Imagem de abertura')).toEqual([igdb, 'Imagens da Steam', file, remove])
-    expect(buttons('Imagem da home')).toEqual([igdb, 'Imagens da Steam', file, remove])
+    const wide = [igdb, 'Imagens da Steam', 'Imagens do TheGamesDB', file, remove]
+    expect(buttons('Imagem dos detalhes')).toEqual(wide)
+    expect(buttons('Imagem de abertura')).toEqual(wide)
+    expect(buttons('Imagem da home')).toEqual(wide)
     expect(screen.queryByRole('heading', { name: 'Cabeçalho' })).toBeNull()
   })
 
@@ -471,8 +472,90 @@ describe('Steam gallery', () => {
     await open()
     await click(button)
     expect(
-      await within(panelOf('Imagem dos detalhes')).findByText(
-        'A Steam não tem imagens 16:9 deste jogo.'
+      await within(panelOf('Imagem dos detalhes')).findByText('A Steam não tem imagens deste jogo.')
+    ).toBeTruthy()
+  })
+})
+
+describe('TheGamesDB gallery (D-40)', () => {
+  const button = 'Imagens do TheGamesDB: Imagem da home'
+  const found: EquonApi['artworkEdit']['theGamesDbSearch'] = async () => ({
+    ok: true,
+    data: [
+      { id: 77, name: 'Tidebound', year: 2021 },
+      { id: 78, name: 'Tidebound II', year: null }
+    ]
+  })
+
+  it('is offered for the 16:9 art of any game', async () => {
+    installFakeApi([summary(1, 'Tidebound')])
+    await open()
+    expect(screen.getByLabelText(button)).toBeTruthy()
+    expect(screen.getByLabelText('Imagens do TheGamesDB: Imagem dos detalhes')).toBeTruthy()
+    expect(screen.getByLabelText('Imagens do TheGamesDB: Imagem de abertura')).toBeTruthy()
+    expect(screen.queryByLabelText('Imagens do TheGamesDB: Logo')).toBeNull()
+  })
+
+  it('confirms the game under its own title, then shows its fanart to choose from', async () => {
+    const theGamesDbSearch = vi.fn(found)
+    const theGamesDbImages = vi.fn<EquonApi['artworkEdit']['theGamesDbImages']>(async () => ({
+      ok: true,
+      data: [
+        { id: 5, screenshot: false, width: 1920, height: 1080 },
+        { id: 6, screenshot: false, width: null, height: null },
+        { id: 7, screenshot: true, width: 1920, height: 1080 }
+      ]
+    }))
+    const fromTheGamesDb = vi.fn<EquonApi['artworkEdit']['fromTheGamesDb']>(async () => ({
+      ok: true,
+      data: { version: 3 }
+    }))
+    installFakeApi([summary(1, 'Meu Tidebound', { originalTitle: 'Tidebound' })], {
+      artworkEdit: { theGamesDbSearch, theGamesDbImages, fromTheGamesDb }
+    })
+    await open()
+    await click(button)
+    await waitFor(() => expect(theGamesDbSearch).toHaveBeenCalledWith(1, 'Tidebound'))
+    await clickText('2021')
+    await waitFor(() => expect(theGamesDbImages).toHaveBeenCalledWith(1, 77))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Imagens do TheGamesDB' })
+    expect([...dialog.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([
+      'equon-art://thegamesdb/5',
+      'equon-art://thegamesdb/6',
+      'equon-art://thegamesdb/7'
+    ])
+    expect(within(dialog).getByText('1920×1080')).toBeTruthy()
+    expect(within(dialog).getByText('Fanart')).toBeTruthy()
+    expect(within(dialog).getByText('Print 1')).toBeTruthy()
+
+    await click('Imagem 1920×1080')
+    await waitFor(() => expect(fromTheGamesDb).toHaveBeenCalledWith(1, 'home', 5))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(previewOf('home').querySelector('img')?.getAttribute('src')).toBe(
+      'equon-art://draft/home?v=3'
+    )
+  })
+
+  it('says so when the game has no images', async () => {
+    installFakeApi([summary(1, 'Tidebound')], { artworkEdit: { theGamesDbSearch: found } })
+    await open()
+    await click(button)
+    await clickText('2021')
+    expect(
+      await within(panelOf('Imagem da home')).findByText('O TheGamesDB não tem imagens deste jogo.')
+    ).toBeTruthy()
+  })
+
+  it('explains a refused key or a spent allowance in the search', async () => {
+    installFakeApi([summary(1, 'Tidebound')], {
+      artworkEdit: { theGamesDbSearch: async () => ({ ok: false, error: { code: 'invalid-key' } }) }
+    })
+    await open()
+    await click(button)
+    expect(
+      await screen.findByText(
+        'A chave do TheGamesDB é inválida, ou as consultas deste mês acabaram.'
       )
     ).toBeTruthy()
   })

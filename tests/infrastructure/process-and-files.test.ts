@@ -145,8 +145,7 @@ describe('artwork import', () => {
   const failures: [string, Buffer | null, Decode, string][] = [
     ['missing file', null, decodeAs(1920, 1080), 'unreadable'],
     ['fake image', Buffer.from('not an image'), decodeAs(1920, 1080), 'unsupported-type'],
-    ['corrupt image', png, () => null, 'undecodable'],
-    ['square background', png, decodeAs(1000, 1000), 'wrong-proportion']
+    ['corrupt image', png, () => null, 'undecodable']
   ]
 
   it('detects the real type from magic bytes', () => {
@@ -157,8 +156,12 @@ describe('artwork import', () => {
   })
 
   it('checks proportions per kind with 5% tolerance', () => {
+    // The wide images take any proportion, shown whole (D-41).
     expect(hasExpectedProportion('background', 1920, 1080)).toBe(true)
-    expect(hasExpectedProportion('background', 1920, 1150)).toBe(false)
+    expect(hasExpectedProportion('background', 1024, 768)).toBe(true)
+    expect(hasExpectedProportion('home', 3440, 1440)).toBe(true)
+    expect(hasExpectedProportion('cover_square', 1000, 1000)).toBe(true)
+    expect(hasExpectedProportion('cover_square', 1920, 1080)).toBe(false)
     expect(hasExpectedProportion('cover_portrait', 600, 900)).toBe(true)
     // IGDB covers are 3:4; square images are still not portrait covers.
     expect(hasExpectedProportion('cover_portrait', 810, 1080)).toBe(true)
@@ -206,6 +209,21 @@ describe('artwork import', () => {
       expect(error).toBeInstanceOf(ArtworkImportFailure)
       expect((error as ArtworkImportFailure).code).toBe(code)
     }
+  })
+
+  it('rejects a cover of the wrong proportion, but takes a square background (D-41)', () => {
+    const source = join(dir, 'in.png')
+    writeFileSync(source, png)
+    const take = (kind: 'cover_portrait' | 'background'): unknown =>
+      importArtwork({
+        sourcePath: source,
+        cacheDir: join(dir, 'cache'),
+        gameId: 1,
+        kind,
+        decode: decodeAs(1000, 1000)
+      })
+    expect(() => take('cover_portrait')).toThrow(ArtworkImportFailure)
+    expect(take('background')).toMatchObject({ width: 1000, height: 1000 })
   })
 })
 

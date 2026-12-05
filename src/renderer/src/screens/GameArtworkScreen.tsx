@@ -5,13 +5,15 @@ import {
   gridThumbnailUrl,
   STEAM_GALLERY_KINDS,
   steamChoiceThumbnailUrl,
+  theGamesDbThumbnailUrl,
   type ArtworkDraftInfo,
   type ArtworkEditKind,
   type GameSummary,
   type GridAssetInfo,
   type Result,
   type SteamChoiceInfo,
-  type SteamGalleryKind
+  type SteamGalleryKind,
+  type TheGamesDbImageInfo
 } from '../../../shared/ipc/contract'
 import { currentSection, useNavigation } from '../app/navigation'
 import deleteIcon from '../assets/icons/delete.svg'
@@ -31,22 +33,23 @@ import { errorMessage, t } from '../strings'
 import './GameArtworkScreen.css'
 
 /**
- * Offered per kind: IGDB has no square covers, and SteamGridDB's banners are not 16:9.
- * Steam's screenshots and store background only fit 16:9 art, and only for its own games.
+ * Offered per kind: IGDB has no square covers, and SteamGridDB's banners do not fit wide art.
+ * Steam's screenshots and store background fill the wide images (shown whole, any proportion,
+ * D-41), only for its own games; TheGamesDB's fanart and screenshots (D-40) too, for any game.
  */
-const PANELS: readonly { kind: ArtworkEditKind; igdb: boolean; grid: boolean; steam: boolean }[] = [
-  { kind: 'cover_portrait', igdb: true, grid: true, steam: false },
-  { kind: 'cover_square', igdb: false, grid: true, steam: false },
-  { kind: 'logo', igdb: true, grid: true, steam: false },
-  { kind: 'background', igdb: true, grid: false, steam: true },
-  { kind: 'launch', igdb: true, grid: false, steam: true },
-  { kind: 'home', igdb: true, grid: false, steam: true }
+const PANELS: readonly { kind: ArtworkEditKind; igdb: boolean; grid: boolean; wide: boolean }[] = [
+  { kind: 'cover_portrait', igdb: true, grid: true, wide: false },
+  { kind: 'cover_square', igdb: false, grid: true, wide: false },
+  { kind: 'logo', igdb: true, grid: true, wide: false },
+  { kind: 'background', igdb: true, grid: false, wide: true },
+  { kind: 'launch', igdb: true, grid: false, wide: true },
+  { kind: 'home', igdb: true, grid: false, wide: true }
 ]
 
 const isSteamGalleryKind = (kind: ArtworkEditKind): kind is SteamGalleryKind =>
   (STEAM_GALLERY_KINDS as readonly string[]).includes(kind)
 
-type Source = 'file' | 'igdb' | 'grid' | 'steam'
+type Source = 'file' | 'igdb' | 'grid' | 'steam' | 'thegamesdb'
 type Change = { type: 'draft'; version: number } | { type: 'removed' }
 type Note = { text: string; tone: 'info' | 'error' }
 
@@ -54,9 +57,10 @@ type Overlay =
   | { kind: 'file'; art: ArtworkEditKind }
   | { kind: 'igdb-search'; art: ArtworkEditKind }
   | { kind: 'grid-search'; art: ArtworkEditKind }
+  | { kind: 'thegamesdb-search'; art: SteamGalleryKind }
   | {
       kind: 'gallery'
-      source: 'grid' | 'steam'
+      source: 'grid' | 'steam' | 'thegamesdb'
       art: ArtworkEditKind
       items: GalleryItem[]
       picking: boolean
@@ -89,11 +93,24 @@ const steamItems = (choices: readonly SteamChoiceInfo[]): GalleryItem[] => {
   })
 }
 
+const theGamesDbItems = (images: readonly TheGamesDbImageInfo[]): GalleryItem[] => {
+  let shot = 0
+  return images.map(({ id, screenshot, width, height }) => {
+    const size = width !== null && height !== null ? `${width}×${height}` : null
+    const caption = screenshot ? t.artEditor.screenshot(++shot) : (size ?? t.artEditor.fanart)
+    const label = screenshot ? caption : t.artEditor.galleryItem(caption)
+    return { id, source: theGamesDbThumbnailUrl(id), label, caption }
+  })
+}
+
 function errorText(source: Source, code: string, kind: ArtworkEditKind): string {
   if (code === 'wrong-proportion') return t.artEditor.proportion[kind]
   if (code === 'download-failed') return t.artEditor.downloadFailed
   if (code === 'no-image') {
     return source === 'grid' ? t.artEditor.noImageGrid : t.artEditor.noImageIgdb
+  }
+  if (source === 'thegamesdb') {
+    return t.theGamesDb.errors[code] ?? t.theGamesDb.errors.network
   }
   if (source === 'steam') return t.artEditor.steamErrors[code] ?? t.artEditor.steamErrors.network
   if (source === 'igdb') return t.igdb.errors[code] ?? t.igdb.errors.network
@@ -259,6 +276,33 @@ export function GameArtworkScreen({ id }: { id: number }): React.JSX.Element {
     }
   }
 
+  const openTheGamesDbGallery = async (
+    kind: SteamGalleryKind,
+    theGamesDbId: number
+  ): Promise<void> => {
+    setBusy(kind)
+    note(kind, { text: t.artEditor.searchingImages, tone: 'info' })
+    const result = await window.equon.artworkEdit
+      .theGamesDbImages(id, theGamesDbId)
+      .catch((): Result<TheGamesDbImageInfo[]> => ({ ok: false, error: { code: 'network' } }))
+    setBusy(null)
+    note(kind, null)
+    if (!result.ok) {
+      note(kind, { text: errorText('thegamesdb', result.error.code, kind), tone: 'error' })
+    } else if (result.data.length === 0) {
+      note(kind, { text: t.artEditor.noImageTheGamesDb, tone: 'error' })
+    } else {
+      setOverlay({
+        kind: 'gallery',
+        source: 'thegamesdb',
+        art: kind,
+        items: theGamesDbItems(result.data),
+        picking: false,
+        error: null
+      })
+    }
+  }
+
   const pickFromGallery = async (
     gallery: Extract<Overlay, { kind: 'gallery' }>,
     itemId: number
@@ -268,7 +312,9 @@ export function GameArtworkScreen({ id }: { id: number }): React.JSX.Element {
     const pending =
       gallery.source === 'steam' && isSteamGalleryKind(art)
         ? window.equon.artworkEdit.fromSteam(id, art, itemId)
-        : window.equon.artworkEdit.fromGrid(id, art, itemId)
+        : gallery.source === 'thegamesdb' && isSteamGalleryKind(art)
+          ? window.equon.artworkEdit.fromTheGamesDb(id, art, itemId)
+          : window.equon.artworkEdit.fromGrid(id, art, itemId)
     const result = await pending.catch((): Result<ArtworkDraftInfo> => ({
       ok: false,
       error: { code: 'network' }
@@ -336,7 +382,7 @@ export function GameArtworkScreen({ id }: { id: number }): React.JSX.Element {
           <span className="art-editor__game">{shown.title}</span>
         </h1>
         <div className="art-editor__panels">
-          {PANELS.map(({ kind, igdb, grid, steam }, index) => {
+          {PANELS.map(({ kind, igdb, grid, wide }, index) => {
             const change = changes[kind]
             const hasArt = change?.type === 'draft' || (!change && shown.artwork.includes(kind))
             const own = imageSource(shown, kind, change)
@@ -403,7 +449,7 @@ export function GameArtworkScreen({ id }: { id: number }): React.JSX.Element {
                       {t.artEditor.fromGrid}
                     </Button>
                   )}
-                  {steam && isSteam && (
+                  {wide && isSteam && (
                     <Button
                       id={`art:${kind}:steam`}
                       label={`${t.artEditor.fromSteam}: ${t.artEditor.kinds[kind]}`}
@@ -413,6 +459,18 @@ export function GameArtworkScreen({ id }: { id: number }): React.JSX.Element {
                       onConfirm={() => void fromSteam(kind)}
                     >
                       {t.artEditor.fromSteam}
+                    </Button>
+                  )}
+                  {wide && isSteamGalleryKind(kind) && (
+                    <Button
+                      id={`art:${kind}:thegamesdb`}
+                      label={`${t.artEditor.fromTheGamesDb}: ${t.artEditor.kinds[kind]}`}
+                      scroll="none"
+                      onFocus={() => revealPanel(kind)}
+                      unavailable={busy !== null}
+                      onConfirm={() => setOverlay({ kind: 'thegamesdb-search', art: kind })}
+                    >
+                      {t.artEditor.fromTheGamesDb}
                     </Button>
                   )}
                   <Button
@@ -542,10 +600,41 @@ export function GameArtworkScreen({ id }: { id: number }): React.JSX.Element {
           }}
         />
       )}
+      {overlay?.kind === 'thegamesdb-search' && game && (
+        <GameSearchDialog
+          id="art-thegamesdb"
+          title={t.artEditor.theGamesDbTitle}
+          searchTitle={t.theGamesDb.searchTitle}
+          term={game.originalTitle ?? game.title}
+          errors={t.theGamesDb.errors}
+          search={async (term) => {
+            const result = await window.equon.artworkEdit.theGamesDbSearch(id, term)
+            if (!result.ok) return result
+            return {
+              ok: true,
+              data: result.data.map((each) => ({
+                id: each.id,
+                name: each.name,
+                detail: each.year ? String(each.year) : undefined
+              }))
+            }
+          }}
+          onClose={() => setOverlay(null)}
+          onPick={(theGamesDbId) => {
+            const kind = overlay.art
+            setOverlay(null)
+            void openTheGamesDbGallery(kind, theGamesDbId)
+          }}
+        />
+      )}
       {overlay?.kind === 'gallery' && (
         <GridGalleryDialog
           title={
-            overlay.source === 'steam' ? t.artEditor.steamGalleryTitle : t.artEditor.galleryTitle
+            overlay.source === 'steam'
+              ? t.artEditor.steamGalleryTitle
+              : overlay.source === 'thegamesdb'
+                ? t.artEditor.theGamesDbGalleryTitle
+                : t.artEditor.galleryTitle
           }
           kind={overlay.art}
           items={overlay.items}

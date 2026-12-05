@@ -39,13 +39,15 @@ export function renderCover(root: HTMLElement, hash: string): void {
   document.body.style.cssText =
     'height: 100%; margin: 0; overflow: hidden; background: var(--color-background); cursor: none'
   root.style.cssText = 'position: fixed; inset: 0; display: grid; place-items: center'
+  // Any proportion shows whole, with black bars (owner decision, D-41).
+  if (fills) root.style.background = 'var(--color-letterbox)'
 
   if (Number.isInteger(gameId) && gameId > 0 && art !== null) {
     const image = document.createElement('img')
     image.src = artworkUrl(gameId, art, query.get('version'))
     image.alt = ''
     image.style.cssText = fills
-      ? 'width: 100%; height: 100%; object-fit: cover'
+      ? 'width: 100%; height: 100%; object-fit: contain'
       : 'max-width: 40%; max-height: 40%; object-fit: contain'
     root.replaceChildren(image, loading())
     return

@@ -5,11 +5,11 @@ import { writeFileAtomic } from './write-atomic'
 
 export const MAX_ARTWORK_BYTES = 20 * 1024 * 1024
 
-/** Expected proportion per kind (width / height); logo and header are free. */
+/**
+ * Expected proportion per kind (width / height). Logo and header are free, and so are the
+ * background, launch and Home images since D-41: shown whole, with black bars.
+ */
 const RATIOS: Partial<Record<ArtworkKind, number>> = {
-  background: 16 / 9,
-  launch: 16 / 9,
-  home: 16 / 9,
   cover_square: 1,
   cover_portrait: 2 / 3
 }

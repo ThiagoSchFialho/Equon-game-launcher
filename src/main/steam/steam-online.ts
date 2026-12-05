@@ -17,7 +17,13 @@ import {
   fetchPlayerSummary
 } from '../../integrations/steam/steam-web'
 import { testSteamGridDbKey } from '../../integrations/steamgriddb/steamgriddb'
-import type { ConnectionTest, Result, SteamSyncInfo } from '../../shared/ipc/contract'
+import { testTheGamesDbKey } from '../../integrations/thegamesdb/thegamesdb'
+import type {
+  ConnectionKind,
+  ConnectionTest,
+  Result,
+  SteamSyncInfo
+} from '../../shared/ipc/contract'
 import { UNAVAILABLE_LIMIT, UNAVAILABLE_WAIT_MS } from '../queue-pacing'
 
 /** appdetails is limited to about 200 requests per 5 minutes: one every 1.5 s. */
@@ -40,7 +46,13 @@ export interface SteamOnlineDeps {
   ignored?: SteamIgnoreList
   get: HttpGet
   /** Decrypted only here, in main; never logged or sent to the renderer. */
-  credentials(): { steamId: string | null; steamKey: string | null; gridKey: string | null }
+  credentials(): {
+    steamId: string | null
+    steamKey: string | null
+    gridKey: string | null
+    /** Absent: not configured. */
+    theGamesDbKey?: string | null
+  }
   clock: { now(): Date }
   wait(ms: number): Promise<void>
   /** The IGDB connection test; its client lives outside Steam, the test screen does not. */
@@ -64,7 +76,7 @@ export interface SteamOnline {
   lastSync(): SteamSyncInfo | null
   /** Fetches appdetails for Steam games still without metadata (D-16), one at a time; stops with no network. */
   fetchMissingMetadata(): Promise<void>
-  testConnection(kind: 'steam' | 'steamgriddb' | 'igdb'): Promise<Result<ConnectionTest>>
+  testConnection(kind: ConnectionKind): Promise<Result<ConnectionTest>>
 }
 
 export function createSteamOnline(deps: SteamOnlineDeps): SteamOnline {
@@ -152,7 +164,17 @@ export function createSteamOnline(deps: SteamOnlineDeps): SteamOnline {
           ? { ok: true, data: { personaName: null, gamesVisible: true } }
           : { ok: false, error: { code: result.error } }
       }
-      const { steamId, steamKey, gridKey } = deps.credentials()
+      const { steamId, steamKey, gridKey, theGamesDbKey } = deps.credentials()
+      if (kind === 'thegamesdb') {
+        if (!theGamesDbKey) return { ok: false, error: { code: 'not-configured' } }
+        const result = await testTheGamesDbKey(deps.get, theGamesDbKey)
+        return result.ok
+          ? {
+              ok: true,
+              data: { personaName: null, gamesVisible: true, remaining: result.data.remaining }
+            }
+          : { ok: false, error: { code: result.error } }
+      }
       if (kind === 'steamgriddb') {
         if (!gridKey) return { ok: false, error: { code: 'not-configured' } }
         const result = await testSteamGridDbKey(deps.get, gridKey)

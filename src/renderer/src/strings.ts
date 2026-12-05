@@ -358,6 +358,7 @@ export const t = {
     fromIgdb: 'Imagem do IGDB',
     fromGrid: 'Selecionar imagem do SteamGridDB',
     fromSteam: 'Imagens da Steam',
+    fromTheGamesDb: 'Imagens do TheGamesDB',
     fromFile: 'Selecionar imagem do PC',
     remove: 'Remover imagem',
     save: 'Salvar',
@@ -372,7 +373,8 @@ export const t = {
     downloadFailed: 'Não foi possível baixar a imagem. Tente de novo.',
     noImageIgdb: 'O IGDB não tem esta imagem para este jogo.',
     noImageGrid: 'O SteamGridDB não tem imagens deste tipo para este jogo.',
-    noImageSteam: 'A Steam não tem imagens 16:9 deste jogo.',
+    noImageSteam: 'A Steam não tem imagens deste jogo.',
+    noImageTheGamesDb: 'O TheGamesDB não tem imagens deste jogo.',
     steamErrors: {
       network: 'Sem conexão com a Steam. Tente mais tarde.',
       unavailable: 'A Steam está indisponível agora. Tente mais tarde.',
@@ -380,6 +382,9 @@ export const t = {
       'invalid-response': 'A Steam respondeu de forma inesperada. Tente mais tarde.'
     } as Record<string, string>,
     steamGalleryTitle: 'Imagens da Steam',
+    theGamesDbGalleryTitle: 'Imagens do TheGamesDB',
+    theGamesDbTitle: 'Jogo no TheGamesDB',
+    fanart: 'Fanart',
     storeBackground: 'Fundo da loja',
     screenshot: (n: number) => `Print ${n}`,
     proportion: {
@@ -408,6 +413,18 @@ export const t = {
       'not-found': 'Jogo não encontrado.',
       network: 'Sem conexão com o SteamGridDB. Tente mais tarde.',
       'invalid-response': 'O SteamGridDB respondeu de forma inesperada. Tente mais tarde.'
+    } as Record<string, string>
+  },
+  theGamesDb: {
+    searchTitle: 'Nome do jogo no TheGamesDB',
+    errors: {
+      unavailable: 'O TheGamesDB está indisponível agora. Tente mais tarde.',
+      'not-configured': 'Configure a chave do TheGamesDB em Configurações.',
+      // The API answers 403 for both (D-40).
+      'invalid-key': 'A chave do TheGamesDB é inválida, ou as consultas deste mês acabaram.',
+      'not-found': 'Jogo não encontrado.',
+      network: 'Sem conexão com o TheGamesDB. Tente mais tarde.',
+      'invalid-response': 'O TheGamesDB respondeu de forma inesperada. Tente mais tarde.'
     } as Record<string, string>
   },
   duplicates: {
@@ -531,6 +548,8 @@ export const t = {
     igdb: 'IGDB',
     igdbClientId: 'Client ID da Twitch',
     igdbClientSecret: 'Client Secret da Twitch',
+    theGamesDb: 'TheGamesDB',
+    theGamesDbKey: 'Chave do TheGamesDB',
     configured: 'Configurada',
     notConfigured: 'Não configurada',
     configure: 'Configurar',
@@ -545,6 +564,8 @@ export const t = {
       `Conectado como ${name}, mas os detalhes de jogos do perfil são privados: o tempo de jogo não sincroniza.`,
     testOkGrid: 'Chave válida.',
     testOkIgdb: 'Credenciais válidas.',
+    testOkTheGamesDb: (remaining: number) =>
+      `Chave válida. ${remaining === 1 ? 'Resta 1 consulta' : `Restam ${remaining} consultas`} neste mês.`,
     testNeedsIgdb: 'Configure o Client ID e o Client Secret para testar.',
     testErrors: {
       unavailable: 'O serviço está indisponível agora. Tente mais tarde.',

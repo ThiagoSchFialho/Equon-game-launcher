@@ -4,7 +4,6 @@ import { BuiltinOrigin, toUtcIso, type ArtworkKind } from '../../core/domain'
 import {
   ArtworkImportFailure,
   detectImageType,
-  hasExpectedProportion,
   prepareArtwork,
   prepareArtworkBytes,
   removeArtworkFile,
@@ -18,13 +17,23 @@ import type { IgdbResult } from '../../integrations/igdb/igdb'
 import { fetchAppBackgroundChoices } from '../../integrations/steam/steam-web'
 import { listAssets, type SteamGridDbTarget } from '../../integrations/steamgriddb/assets'
 import {
+  listTheGamesDbImages,
+  searchTheGamesDb,
+  theGamesDbPlatform,
+  type TheGamesDbGame,
+  type TheGamesDbImage,
+  type TheGamesDbResult
+} from '../../integrations/thegamesdb/thegamesdb'
+import {
   STEAM_GALLERY_KINDS,
   type ArtworkDraftInfo,
   type ArtworkEditKind,
   type GridAssetInfo,
   type Result,
   type SteamChoiceInfo,
-  type SteamGalleryKind
+  type SteamGalleryKind,
+  type TheGamesDbGameInfo,
+  type TheGamesDbImageInfo
 } from '../../shared/ipc/contract'
 import { igdbArtUrls } from './artwork-fetcher'
 
@@ -46,8 +55,8 @@ const isGridKind = (kind: ArtworkEditKind): kind is GridKind =>
 
 /** As many as the SteamGridDB gallery shows. */
 const MAX_STEAM_CHOICES = 40
-/** Thumbnails measured at a time, to go easy on the store. */
-const MEASURED_AT_ONCE = 6
+/** Screenshots TheGamesDB's gallery shows after the fanart (owner decision, D-40). */
+const MAX_THEGAMESDB_SCREENSHOTS = 3
 
 const MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' } as const
 
@@ -58,7 +67,7 @@ export interface ServedImage {
 
 interface Draft {
   prepared: PreparedArtwork
-  source: 'user' | 'igdb' | 'steamgriddb' | 'steam'
+  source: 'user' | 'igdb' | 'steamgriddb' | 'steam' | 'thegamesdb'
   sourceUrl: string | null
 }
 
@@ -69,6 +78,8 @@ export interface ArtworkEditorDeps {
   get: HttpGet
   getBytes: HttpGetBytes
   gridKey(): string | null
+  /** TheGamesDB (D-40); decrypted only here, in main. */
+  theGamesDbKey(): string | null
   igdbGame(id: number): Promise<IgdbResult<IgdbGameData | null>>
   igdbSteamGame(appId: number): Promise<IgdbResult<IgdbGameData | null>>
   cacheDir: string
@@ -101,12 +112,21 @@ export interface ArtworkEditor {
     kind: ArtworkEditKind,
     assetId: number
   ): Promise<Result<ArtworkDraftInfo>>
-  /** The store background and screenshots of a Steam game, for its 16:9 images. */
+  /** The store background and screenshots of a Steam game, for its wide images. */
   steamChoices(gameId: number): Promise<Result<SteamChoiceInfo[]>>
   fromSteam(
     gameId: number,
     kind: SteamGalleryKind,
     choiceId: number
+  ): Promise<Result<ArtworkDraftInfo>>
+  /** TheGamesDB name search, on the platform of the game's origin (D-40). */
+  theGamesDbSearch(gameId: number, term: string): Promise<Result<TheGamesDbGameInfo[]>>
+  /** The fanart, then up to 3 screenshots, of the TheGamesDB game the user chose. */
+  theGamesDbImages(gameId: number, theGamesDbId: number): Promise<Result<TheGamesDbImageInfo[]>>
+  fromTheGamesDb(
+    gameId: number,
+    kind: SteamGalleryKind,
+    imageId: number
   ): Promise<Result<ArtworkDraftInfo>>
   /** Applies what is pending, and removes `remove`; a kind in both ends up removed. */
   save(gameId: number, remove: readonly ArtworkEditKind[]): Result<null>
@@ -114,6 +134,7 @@ export interface ArtworkEditor {
   draftImage(kind: ArtworkKind): ServedImage | null
   gridThumbnail(assetId: number): Promise<ServedImage | null>
   steamThumbnail(choiceId: number): Promise<ServedImage | null>
+  theGamesDbThumbnail(imageId: number): Promise<ServedImage | null>
 }
 
 const fail = (code: string): { ok: false; error: { code: string } } => ({
@@ -123,8 +144,8 @@ const fail = (code: string): { ok: false; error: { code: string } } => ({
 
 /**
  * "Editar artes" (ARCHITECTURE.md §3.18). Chosen images wait in memory until Salvar, so
- * Cancelar or a crash leaves nothing behind. Addresses of SteamGridDB and Steam images stay
- * here too: the renderer only names an id this service listed, and never sends a URL.
+ * Cancelar or a crash leaves nothing behind. Addresses of SteamGridDB, Steam and TheGamesDB
+ * images stay here too: the renderer only names an id this service listed, and never sends a URL.
  */
 export function createArtworkEditor(deps: ArtworkEditorDeps): ArtworkEditor {
   let current: number | null = null
@@ -132,19 +153,49 @@ export function createArtworkEditor(deps: ArtworkEditorDeps): ArtworkEditor {
   const drafts = new Map<ArtworkEditKind, Draft>()
   const assets = new Map<number, { url: string; thumb: string }>()
   const steamImages = new Map<number, { url: string; thumb: string }>()
+  /** TheGamesDB's image ids are unique by themselves, like SteamGridDB's. */
+  const theGamesDbImages = new Map<number, { url: string; thumb: string }>()
+  /**
+   * Answers of this visit: each request spends the user's small monthly allowance, so a second
+   * 16:9 image of the same game asks TheGamesDB nothing new.
+   */
+  const theGamesDbSearches = new Map<string, Promise<TheGamesDbResult<TheGamesDbGame[]>>>()
+  const theGamesDbLists = new Map<number, Promise<TheGamesDbResult<TheGamesDbImage[]>>>()
   /**
    * Never reused while the app runs: the browser may keep an image by its address, so one
    * address must never mean two images. SteamGridDB's asset ids are unique by themselves.
    */
   let nextSteamChoiceId = 1
-  /** By address: an image measured for the Steam gallery is not downloaded again to show it. */
+  /** By address: a thumbnail is downloaded once while the screen is open. */
   const thumbnails = new Map<string, Promise<ServedImage | null>>()
 
   const clear = (): void => {
     drafts.clear()
     assets.clear()
     steamImages.clear()
+    theGamesDbImages.clear()
+    theGamesDbSearches.clear()
+    theGamesDbLists.clear()
     thumbnails.clear()
+  }
+
+  /** Remembered only when it worked: a failure is asked again. */
+  const remembered = <K, T>(
+    cache: Map<K, Promise<TheGamesDbResult<T>>>,
+    key: K,
+    ask: () => Promise<TheGamesDbResult<T>>
+  ): Promise<TheGamesDbResult<T>> => {
+    const known = cache.get(key)
+    if (known) return known
+    const pending = ask()
+    cache.set(key, pending)
+    void pending.then(
+      (result) => {
+        if (!result.ok && cache.get(key) === pending) cache.delete(key)
+      },
+      () => cache.delete(key)
+    )
+    return pending
   }
 
   const thumbnail = (url: string): Promise<ServedImage | null> => {
@@ -156,17 +207,6 @@ export function createArtworkEditor(deps: ArtworkEditorDeps): ArtworkEditor {
     })
     thumbnails.set(url, pending)
     return pending
-  }
-
-  /**
-   * Steam does not report sizes, but its thumbnails keep the proportion of the image
-   * (measured on 2026-11-06: 1024×768 has a 451×338 thumbnail). Null: it did not download.
-   */
-  const fitsBackground = async (url: string): Promise<boolean | null> => {
-    const image = await thumbnail(url)
-    if (!image) return null
-    const size = deps.decode(image.bytes)
-    return size !== null && hasExpectedProportion('background', size.width, size.height)
   }
 
   const keep = (
@@ -192,7 +232,7 @@ export function createArtworkEditor(deps: ArtworkEditorDeps): ArtworkEditor {
     gameId: number,
     kind: ArtworkEditKind,
     url: string,
-    source: 'igdb' | 'steamgriddb' | 'steam'
+    source: 'igdb' | 'steamgriddb' | 'steam' | 'thegamesdb'
   ): Promise<Result<ArtworkDraftInfo>> => {
     const bytes = await deps.getBytes(url)
     if (bytes === null) return fail('download-failed')
@@ -270,18 +310,11 @@ export function createArtworkEditor(deps: ArtworkEditorDeps): ArtworkEditor {
       if (game?.origin !== BuiltinOrigin.steam || game.steamAppId === null) return fail('not-found')
       const result = await fetchAppBackgroundChoices(deps.get, game.steamAppId)
       if (!result.ok) return fail(result.error)
-      const fits: (boolean | null)[] = []
-      for (let i = 0; i < result.data.length; i += MEASURED_AT_ONCE) {
-        const batch = result.data.slice(i, i + MEASURED_AT_ONCE)
-        fits.push(...(await Promise.all(batch.map((each) => fitsBackground(each.thumbnail)))))
-      }
       // The user may have left the screen while this was on its way.
       if (current !== gameId) return fail('not-found')
-      const usable = result.data.filter((_, index) => fits[index] === true)
-      // Nothing came down: that says nothing about what Steam has.
-      if (usable.length === 0 && fits.includes(null)) return fail('download-failed')
+      // Any proportion is shown whole since D-41: nothing to measure.
       steamImages.clear()
-      const choices = usable.slice(0, MAX_STEAM_CHOICES).map((choice) => {
+      const choices = result.data.slice(0, MAX_STEAM_CHOICES).map((choice) => {
         const id = nextSteamChoiceId++
         steamImages.set(id, { url: choice.url, thumb: choice.thumbnail })
         return { id, store: choice.store }
@@ -293,6 +326,56 @@ export function createArtworkEditor(deps: ArtworkEditorDeps): ArtworkEditor {
       const image = steamImages.get(choiceId)
       if (!image || !STEAM_GALLERY_KINDS.includes(kind)) return fail('not-found')
       return download(gameId, kind, image.url, 'steam')
+    },
+
+    async theGamesDbSearch(gameId, term) {
+      const key = deps.theGamesDbKey()
+      if (!key) return fail('not-configured')
+      const game = deps.games.getById(gameId)
+      if (!game) return fail('not-found')
+      const platform = theGamesDbPlatform(game.origin)
+      const clean = term.trim()
+      const result = await remembered(theGamesDbSearches, `${platform ?? ''}:${clean}`, () =>
+        searchTheGamesDb(deps.get, key, clean, platform)
+      )
+      return result.ok ? { ok: true, data: result.data } : fail(result.error)
+    },
+
+    async theGamesDbImages(gameId, theGamesDbId) {
+      const key = deps.theGamesDbKey()
+      if (!key) return fail('not-configured')
+      if (!deps.games.getById(gameId)) return fail('not-found')
+      const result = await remembered(theGamesDbLists, theGamesDbId, () =>
+        listTheGamesDbImages(deps.get, key, theGamesDbId)
+      )
+      if (!result.ok) return fail(result.error)
+      // The user may have left the screen while this was on its way.
+      if (current !== gameId) return fail('not-found')
+      // Any proportion is shown whole since D-41.
+      const shown = [
+        ...result.data.filter((image) => image.type === 'fanart'),
+        ...result.data
+          .filter((image) => image.type === 'screenshot')
+          .slice(0, MAX_THEGAMESDB_SCREENSHOTS)
+      ]
+      for (const image of shown) {
+        theGamesDbImages.set(image.id, { url: image.url, thumb: image.thumb })
+      }
+      return {
+        ok: true,
+        data: shown.map(({ id, type, width, height }) => ({
+          id,
+          screenshot: type === 'screenshot',
+          width,
+          height
+        }))
+      }
+    },
+
+    async fromTheGamesDb(gameId, kind, imageId) {
+      const image = theGamesDbImages.get(imageId)
+      if (!image || !STEAM_GALLERY_KINDS.includes(kind)) return fail('not-found')
+      return download(gameId, kind, image.url, 'thegamesdb')
     },
 
     save(gameId, remove) {
@@ -346,6 +429,11 @@ export function createArtworkEditor(deps: ArtworkEditorDeps): ArtworkEditor {
 
     steamThumbnail(choiceId) {
       const image = steamImages.get(choiceId)
+      return image ? thumbnail(image.thumb) : Promise.resolve(null)
+    },
+
+    theGamesDbThumbnail(imageId) {
+      const image = theGamesDbImages.get(imageId)
       return image ? thumbnail(image.thumb) : Promise.resolve(null)
     }
   }

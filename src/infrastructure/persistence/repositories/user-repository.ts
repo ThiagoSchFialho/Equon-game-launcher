@@ -103,6 +103,12 @@ export function createUserRepository(db: SqliteDatabase): UserRepository {
       update: db.prepare<[Buffer | null]>(
         'UPDATE users SET igdb_client_secret_encrypted = ? WHERE id = 1'
       )
+    },
+    'thegamesdb-api-key': {
+      select: db.prepare('SELECT thegamesdb_api_key_encrypted AS value FROM users WHERE id = 1'),
+      update: db.prepare<[Buffer | null]>(
+        'UPDATE users SET thegamesdb_api_key_encrypted = ? WHERE id = 1'
+      )
     }
   }
 

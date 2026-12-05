@@ -114,6 +114,12 @@ const api: EquonApi = {
     steamChoices: (gameId) => ipcRenderer.invoke(IpcChannel.artworkEditSteamChoices, gameId),
     fromSteam: (gameId, kind, choiceId) =>
       ipcRenderer.invoke(IpcChannel.artworkEditFromSteam, gameId, kind, choiceId),
+    theGamesDbSearch: (gameId, term) =>
+      ipcRenderer.invoke(IpcChannel.artworkEditTheGamesDbSearch, gameId, term),
+    theGamesDbImages: (gameId, theGamesDbId) =>
+      ipcRenderer.invoke(IpcChannel.artworkEditTheGamesDbImages, gameId, theGamesDbId),
+    fromTheGamesDb: (gameId, kind, imageId) =>
+      ipcRenderer.invoke(IpcChannel.artworkEditFromTheGamesDb, gameId, kind, imageId),
     save: (gameId, remove) => ipcRenderer.invoke(IpcChannel.artworkEditSave, gameId, remove)
   },
   settings: {

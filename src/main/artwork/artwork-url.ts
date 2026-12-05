@@ -47,6 +47,11 @@ export function parseSteamChoiceUrl(url: string): number | null {
   return parseThumbnailId(url, 'steam')
 }
 
+/** Parses `equon-art://thegamesdb/<imageId>`, a thumbnail of the TheGamesDB gallery (D-40). */
+export function parseTheGamesDbThumbnailUrl(url: string): number | null {
+  return parseThumbnailId(url, 'thegamesdb')
+}
+
 /** Parses `equon-art://achievement/<id>/<locked|unlocked>`; anything else is rejected. */
 export function parseAchievementIconUrl(url: string): { id: number; locked: boolean } | null {
   let parsed: URL

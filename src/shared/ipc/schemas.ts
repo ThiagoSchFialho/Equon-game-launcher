@@ -28,6 +28,8 @@ import {
   type ManualGameForm,
   type OriginInfo,
   type SettingsInfo,
+  type TheGamesDbGameInfo,
+  type TheGamesDbImageInfo,
   type SteamGameForm,
   type SteamSyncInfo,
   type SystemInfo
@@ -88,7 +90,13 @@ export const settingsSetSteamIdArgs = z.tuple([
 ])
 /** API keys: plain tokens; null removes the stored key. */
 export const settingsSetSecretArgs = z.tuple([
-  z.enum(['steam-api-key', 'steamgriddb-api-key', 'igdb-client-id', 'igdb-client-secret']),
+  z.enum([
+    'steam-api-key',
+    'steamgriddb-api-key',
+    'igdb-client-id',
+    'igdb-client-secret',
+    'thegamesdb-api-key'
+  ]),
   z
     .string()
     .regex(/^[A-Za-z0-9]{16,128}$/)
@@ -184,7 +192,8 @@ export const steamSyncInfoSchema = z.strictObject({
 
 export const connectionTestSchema = z.strictObject({
   personaName: z.string().nullable(),
-  gamesVisible: z.boolean()
+  gamesVisible: z.boolean(),
+  remaining: z.number().int().nonnegative().optional()
 }) satisfies z.ZodType<ConnectionTest>
 
 const trophyTotalsSchema = z.strictObject({
@@ -273,6 +282,19 @@ export const artworkEditFromFileArgs = z.tuple([id, artworkEditKind, path])
 export const artworkEditFromExternalArgs = z.tuple([id, artworkEditKind, externalId.nullable()])
 export const artworkEditFromGridArgs = z.tuple([id, artworkEditKind, externalId])
 export const artworkEditFromSteamArgs = z.tuple([id, z.enum(STEAM_GALLERY_KINDS), externalId])
+export const artworkEditTheGamesDbSearchArgs = z.tuple([id, z.string().max(200)])
+export const artworkEditTheGamesDbImagesArgs = z.tuple([id, externalId])
+export const theGamesDbGameListSchema = z.array(
+  z.strictObject({ id: externalId, name: z.string(), year: z.number().int().nullable() })
+) satisfies z.ZodType<TheGamesDbGameInfo[]>
+export const theGamesDbImageListSchema = z.array(
+  z.strictObject({
+    id: externalId,
+    screenshot: z.boolean(),
+    width: z.number().int().positive().nullable(),
+    height: z.number().int().positive().nullable()
+  })
+) satisfies z.ZodType<TheGamesDbImageInfo[]>
 export const steamChoiceListSchema = z.array(z.strictObject({ id: externalId, store: z.boolean() }))
 export const artworkEditSaveArgs = z.tuple([
   id,
@@ -288,7 +310,9 @@ export const gridAssetListSchema = z.array(
 )
 export const artworkKindListSchema = z.array(z.enum(ARTWORK_KINDS))
 
-export const settingsTestConnectionArgs = z.tuple([z.enum(['steam', 'steamgriddb', 'igdb'])])
+export const settingsTestConnectionArgs = z.tuple([
+  z.enum(['steam', 'steamgriddb', 'igdb', 'thegamesdb'])
+])
 
 const homeArtBlur = z.number().int().min(0).max(HOME_ART_BLUR_MAX)
 const homeArtDim = z
@@ -325,6 +349,7 @@ export const settingsInfoSchema = z.strictObject({
   steamGridDbKey: z.boolean(),
   igdbClientId: z.boolean(),
   igdbClientSecret: z.boolean(),
+  theGamesDbKey: z.boolean(),
   secretsAvailable: z.boolean(),
   steamPath: z.string().nullable(),
   refreshing: z.boolean(),

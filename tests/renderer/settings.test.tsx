@@ -180,7 +180,7 @@ describe('settings', () => {
     })
     await openSettings()
     expect(screen.getByText('Configurada')).toBeTruthy()
-    expect(screen.getAllByText('Não configurada')).toHaveLength(3)
+    expect(screen.getAllByText('Não configurada')).toHaveLength(4)
 
     await click('ID Steam')
     type('76561197960287930')
@@ -457,7 +457,8 @@ describe('connection tests and sync status', () => {
     ).toBeTruthy()
     const [steamTest, gridTest] = screen.getAllByLabelText('Testar conexão')
     expect(gridTest.getAttribute('aria-disabled')).toBe('true')
-    expect(screen.getByText('Configure a chave para testar.')).toBeTruthy()
+    // SteamGridDB's and TheGamesDB's.
+    expect(screen.getAllByText('Configure a chave para testar.')).toHaveLength(2)
 
     act(() => steamTest.click())
     expect(await screen.findByText('Conectado como Jogador.')).toBeTruthy()
@@ -545,9 +546,27 @@ describe('IGDB connection', () => {
     })
     await openSettings()
     const buttons = screen.getAllByLabelText('Testar conexão')
-    act(() => buttons[buttons.length - 1].click())
+    act(() => buttons[2].click())
     expect(await screen.findByText('Credenciais válidas.')).toBeTruthy()
     expect(testConnection).toHaveBeenCalledWith('igdb')
+  })
+})
+
+describe('TheGamesDB connection (D-40)', () => {
+  it('stores its key like the others, and tells how many requests are left', async () => {
+    const testConnection = vi.fn<EquonApi['settings']['testConnection']>(async () => ({
+      ok: true,
+      data: { personaName: null, gamesVisible: true, remaining: 874 }
+    }))
+    installFakeApi([summary(1, 'Tidebound')], {
+      settings: { get: async () => settingsInfo({ theGamesDbKey: true }), testConnection }
+    })
+    await openSettings()
+    expect(screen.getByText('Chave do TheGamesDB')).toBeTruthy()
+    const buttons = screen.getAllByLabelText('Testar conexão')
+    act(() => buttons[buttons.length - 1].click())
+    expect(await screen.findByText('Chave válida. Restam 874 consultas neste mês.')).toBeTruthy()
+    expect(testConnection).toHaveBeenCalledWith('thegamesdb')
   })
 })
 

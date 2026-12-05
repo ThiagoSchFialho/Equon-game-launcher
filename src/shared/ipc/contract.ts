@@ -47,6 +47,9 @@ export const IpcChannel = {
   artworkEditFromGrid: 'artwork-edit:from-grid',
   artworkEditSteamChoices: 'artwork-edit:steam-choices',
   artworkEditFromSteam: 'artwork-edit:from-steam',
+  artworkEditTheGamesDbSearch: 'artwork-edit:thegamesdb-search',
+  artworkEditTheGamesDbImages: 'artwork-edit:thegamesdb-images',
+  artworkEditFromTheGamesDb: 'artwork-edit:from-thegamesdb',
   artworkEditSave: 'artwork-edit:save',
   gamesList: 'games:list',
   gamesGet: 'games:get',
@@ -156,7 +159,11 @@ export interface LibraryRefreshInfo {
 }
 
 export type SecretKind =
-  'steam-api-key' | 'steamgriddb-api-key' | 'igdb-client-id' | 'igdb-client-secret'
+  | 'steam-api-key'
+  | 'steamgriddb-api-key'
+  | 'igdb-client-id'
+  | 'igdb-client-secret'
+  | 'thegamesdb-api-key'
 
 /** Last Steam playtime sync (GetOwnedGames, once per launcher start). */
 export interface SteamSyncInfo {
@@ -272,7 +279,12 @@ export interface ConnectionTest {
   personaName: string | null
   /** False when the Steam profile hides game details (playtime cannot sync). */
   gamesVisible: boolean
+  /** TheGamesDB: requests left this month (D-40); absent for the other connections. */
+  remaining?: number
 }
+
+/** Settings › Conexões › "Testar conexão". */
+export type ConnectionKind = 'steam' | 'steamgriddb' | 'igdb' | 'thegamesdb'
 
 /** Settings › Conexões and Sistema. Secrets are never sent: only whether they are set. */
 /** "Mostrar arte do jogo como background" and how it looks (D-25). */
@@ -316,6 +328,7 @@ export interface SettingsInfo {
   steamGridDbKey: boolean
   igdbClientId: boolean
   igdbClientSecret: boolean
+  theGamesDbKey: boolean
   /** False when Windows cannot encrypt (safeStorage); secrets cannot be saved then. */
   secretsAvailable: boolean
   /** Steam folder found by the last scan; null = not found (yet). */
@@ -378,7 +391,7 @@ export const ARTWORK_EDIT_KINDS = [
 ] as const
 export type ArtworkEditKind = (typeof ARTWORK_EDIT_KINDS)[number]
 
-/** 16:9 kinds the Steam gallery (store background and screenshots) can fill. */
+/** 16:9 kinds the Steam (store background and screenshots) and TheGamesDB galleries can fill. */
 export const STEAM_GALLERY_KINDS = ['background', 'launch', 'home'] as const
 export type SteamGalleryKind = (typeof STEAM_GALLERY_KINDS)[number]
 
@@ -390,6 +403,11 @@ export function draftArtworkUrl(kind: ArtworkEditKind, version: number): string 
 /** Thumbnail of a SteamGridDB image, brought by main: the renderer never reaches the network. */
 export function gridThumbnailUrl(assetId: number): string {
   return `${ARTWORK_SCHEME}://grid/${assetId}`
+}
+
+/** Thumbnail of a TheGamesDB fanart, also brought by main (D-40). */
+export function theGamesDbThumbnailUrl(imageId: number): string {
+  return `${ARTWORK_SCHEME}://thegamesdb/${imageId}`
 }
 
 /** Thumbnail of a Steam background choice, also brought by main. */
@@ -407,6 +425,21 @@ export interface SteamChoiceInfo {
 export interface ArtworkDraftInfo {
   /** Tells the browser this preview is a new image. */
   version: number
+}
+
+/** A game on TheGamesDB, for "Editar artes" (D-40). */
+export interface TheGamesDbGameInfo {
+  id: number
+  name: string
+  year: number | null
+}
+
+/** One 16:9 fanart or screenshot of TheGamesDB; its addresses stay in main. Size null: not reported. */
+export interface TheGamesDbImageInfo {
+  id: number
+  screenshot: boolean
+  width: number | null
+  height: number | null
 }
 
 /** One image of the SteamGridDB gallery; its addresses stay in main. */
@@ -677,6 +710,15 @@ export interface EquonApi {
       kind: SteamGalleryKind,
       choiceId: number
     ): Promise<Result<ArtworkDraftInfo>>
+    /** Name search on TheGamesDB, on the platform of the game's origin (D-40). */
+    theGamesDbSearch(gameId: number, term: string): Promise<Result<TheGamesDbGameInfo[]>>
+    /** The 16:9 fanart, then a few 16:9 screenshots, of the TheGamesDB game the user chose. */
+    theGamesDbImages(gameId: number, theGamesDbId: number): Promise<Result<TheGamesDbImageInfo[]>>
+    fromTheGamesDb(
+      gameId: number,
+      kind: SteamGalleryKind,
+      imageId: number
+    ): Promise<Result<ArtworkDraftInfo>>
     save(gameId: number, remove: ArtworkEditKind[]): Promise<Result<null>>
   }
   settings: {
@@ -694,7 +736,7 @@ export interface EquonApi {
     /** Only what changed, like setHomeArt. */
     setHomeCovers(changes: Partial<HomeCoverSettings>): Promise<Result<SettingsInfo>>
     /** One live request with the stored credentials. */
-    testConnection(kind: 'steam' | 'steamgriddb' | 'igdb'): Promise<Result<ConnectionTest>>
+    testConnection(kind: ConnectionKind): Promise<Result<ConnectionTest>>
   }
   games: {
     list(): Promise<GameSummary[]>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
+  ConnectionKind,
   DuplicateInfo,
   IgnoredSteamGameInfo,
   SecretKind,
@@ -529,6 +530,23 @@ function Connections({
         ready={info.igdbClientId && info.igdbClientSecret}
       />
 
+      <h2 className="settings__group">{t.settings.theGamesDb}</h2>
+      <SecretRow
+        id="thegamesdb-key"
+        label={t.settings.theGamesDbKey}
+        configured={info.theGamesDbKey}
+        error={errors['thegamesdb-api-key']}
+        onEdit={() =>
+          onEdit({
+            kind: 'secret',
+            secret: 'thegamesdb-api-key',
+            label: t.settings.theGamesDbKey
+          })
+        }
+        onRemove={() => remove('thegamesdb-api-key')}
+      />
+      <TestButton id="settings:test-thegamesdb" kind="thegamesdb" ready={info.theGamesDbKey} />
+
       {showIgnored && ignored.length > 0 && (
         <IgnoredSteamGamesDialog
           games={ignored}
@@ -682,7 +700,7 @@ function TestButton({
   ready
 }: {
   id: string
-  kind: 'steam' | 'steamgriddb' | 'igdb'
+  kind: ConnectionKind
   ready: boolean
 }): React.JSX.Element {
   const [testing, setTesting] = useState(false)
@@ -702,6 +720,8 @@ function TestButton({
           setResult({ ok: true, text: t.settings.testOkGrid })
         } else if (kind === 'igdb') {
           setResult({ ok: true, text: t.settings.testOkIgdb })
+        } else if (kind === 'thegamesdb') {
+          setResult({ ok: true, text: t.settings.testOkTheGamesDb(outcome.data.remaining ?? 0) })
         } else {
           const name = outcome.data.personaName ?? ''
           setResult(
@@ -718,7 +738,8 @@ function TestButton({
   const hint = {
     steam: t.settings.testNeedsConfig,
     steamgriddb: t.settings.testNeedsGridKey,
-    igdb: t.settings.testNeedsIgdb
+    igdb: t.settings.testNeedsIgdb,
+    thegamesdb: t.settings.testNeedsGridKey
   }[kind]
   return (
     <div className="settings__test">

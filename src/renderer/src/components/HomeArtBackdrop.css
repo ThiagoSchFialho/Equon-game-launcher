@@ -12,14 +12,16 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  background: var(--color-letterbox);
 }
 
+/* Any proportion shows whole, with black bars (owner decision, D-41). */
 .home-art__image {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .home-art__image[data-entering='true'] {

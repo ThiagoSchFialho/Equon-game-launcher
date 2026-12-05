@@ -706,7 +706,8 @@ describe('artwork fetcher: Steam games with IGDB', () => {
 
   it('falls back when an IGDB image fails validation', async () => {
     const id = balatro()
-    image(`${IGDB}/art.jpg`, 1000, 1000)
+    // Not an image at all: a wide image of another proportion would pass since D-41.
+    images.set(`${IGDB}/art.jpg`, { bytes: Buffer.from('not an image'), size: [1920, 1080] })
     await fetcher.fetchMissing()
     expect(sources(id).background).toBe('steam')
   })

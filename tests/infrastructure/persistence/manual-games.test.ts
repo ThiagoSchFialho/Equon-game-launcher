@@ -11,6 +11,7 @@ import {
   createGameRepository,
   createLaunchConfigRepository,
   createSessionRepository,
+  createUserRepository,
   migrate,
   migrations,
   openDatabase,
@@ -123,6 +124,42 @@ describe('migration 0025 (D-39)', () => {
     expect(fresh.prepare("SELECT key FROM emulators WHERE key = 'pcsx2'").get()).toEqual({
       key: 'pcsx2'
     })
+  })
+})
+
+describe('migration 0026 (D-40)', () => {
+  it('keeps every image while it takes TheGamesDB as a source, and stores its key', () => {
+    const fresh = openDatabase(':memory:')
+    migrate(fresh, migrations.slice(0, 25))
+    const id = createGameRepository(fresh).create({ origin: 'manual', title: 'Hollow' }).id
+    const art = {
+      gameId: id,
+      kind: 'background' as const,
+      localPath: `${id}/background.png`,
+      source: 'user' as const,
+      sourceUrl: null,
+      width: 1920,
+      height: 1080,
+      userSelected: true,
+      fetchedAt: '2026-12-05T12:00:00.000Z'
+    }
+    createArtworkRepository(fresh).save(art)
+    migrate(fresh, migrations)
+    const artwork = createArtworkRepository(fresh)
+    expect(artwork.get(id, 'background')).toEqual(art)
+    artwork.save({ ...art, kind: 'home', source: 'thegamesdb', sourceUrl: 'https://cdn.x/1.jpg' })
+    expect(artwork.get(id, 'home')?.source).toBe('thegamesdb')
+    expect(() =>
+      fresh
+        .prepare(
+          "INSERT INTO game_artwork (game_id, kind, local_path, source) VALUES (?, 'logo', 'x', 'google')"
+        )
+        .run(id)
+    ).toThrow(/CHECK/)
+    const users = createUserRepository(fresh)
+    users.setSteamId(null)
+    users.setSecret('thegamesdb-api-key', new Uint8Array([1, 2, 3]))
+    expect(users.getSecret('thegamesdb-api-key')).toEqual(new Uint8Array([1, 2, 3]))
   })
 })
 
