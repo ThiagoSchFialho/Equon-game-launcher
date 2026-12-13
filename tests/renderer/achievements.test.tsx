@@ -296,12 +296,18 @@ describe('game achievements', () => {
     )
     await screen.findByLabelText('U1')
     await waitFor(() => expect(focusedLabel()).toBe('U1'))
-    press('ArrowUp') // top of the column: stays
-    expect(focusedLabel()).toBe('U1')
     press('ArrowDown')
     expect(focusedLabel()).toBe('U2')
     press('ArrowDown') // end of the column: stays
     expect(focusedLabel()).toBe('U2')
+  })
+
+  it('goes up from the top of a column to "Sincronizar conquistas"', async () => {
+    await open(details())
+    await screen.findByText('Conquistas obtidas')
+    await waitFor(() => expect(focusedLabel()).not.toBeNull())
+    press('ArrowUp')
+    expect(focusedLabel()).toBe('Sincronizar conquistas')
   })
 
   it('asks main for the icons of the open game only', async () => {

@@ -219,11 +219,13 @@ function AchievementRow({
   const manager = useFocusManager()
   const { setElement, focused } = useFocusable<HTMLDivElement>(`achievement:${item.id}`, {
     autoFocus,
-    // Up and down follow this column; only left and right cross to the other one.
+    // Up and down follow this column; only left and right cross to the other one. Up from the
+    // first one goes on to what is above, "Sincronizar conquistas" (owner's report: unreachable).
     onDirection: (direction) => {
       if (direction !== 'up' && direction !== 'down') return false
       const target = direction === 'up' ? previousId : nextId
-      if (target !== null) manager.focus(`achievement:${target}`)
+      if (target === null) return direction === 'down'
+      manager.focus(`achievement:${target}`)
       return true
     }
   })
