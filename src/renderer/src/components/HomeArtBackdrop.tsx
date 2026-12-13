@@ -1,3 +1,4 @@
+import { markWideArtFit } from '../art-fit'
 import './HomeArtBackdrop.css'
 
 export interface BackdropLayer {
@@ -39,6 +40,7 @@ export function HomeArtBackdrop({
           src={layer.url ?? undefined}
           alt=""
           data-entering={shown.length > 1 && i === shown.length - 1}
+          onLoad={(event) => markWideArtFit(event.currentTarget)}
           onAnimationEnd={onSettled}
         />
       ))}

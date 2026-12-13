@@ -15,13 +15,16 @@
   background: var(--color-letterbox);
 }
 
-/* Any proportion shows whole, with black bars (owner decision, D-41). */
+/* Any proportion shows whole, with black bars; a 16:9 image fills the window (D-41, art-fit.ts). */
 .home-art__image {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+.home-art__image[data-fit='cover'] {
+  object-fit: cover;
 }
 
 .home-art__image[data-entering='true'] {

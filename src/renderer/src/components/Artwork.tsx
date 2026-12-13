@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { artworkUrl, type ArtworkKind } from '../../../shared/ipc/contract'
+import { markWideArtFit } from '../art-fit'
 import './Artwork.css'
 
 interface Props {
@@ -48,7 +49,10 @@ export function Artwork({
           loading={loading}
           decoding="async"
           draggable={false}
-          onLoad={() => setState('loaded')}
+          onLoad={(event) => {
+            if (kind === 'background') markWideArtFit(event.currentTarget)
+            setState('loaded')
+          }}
           onError={() => setState('failed')}
         />
       )}

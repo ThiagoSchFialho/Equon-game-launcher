@@ -609,10 +609,10 @@ artes independentes; nenhuma é recortada a partir da outra.
 | `cover_square` | Capa quadrada (1:1) | Biblioteca (grade de cards) |
 | `cover_portrait` | Capa vertical, exibida em 2:3 e sempre esticada para caber inteira, sem corte nem barras (decisão do dono do projeto) | Início (cards de continuar jogando e recentes) |
 | `logo` | Logotipo, preferencialmente com transparência; `contain`, centralizado no seu espaço (sem logo, o nome do jogo, também centralizado) | Detalhes do jogo, sobre o fundo |
-| `background` | Imagem dos detalhes, de preferência 1920×1080 (16:9); assim chamada na interface (decisão do dono do projeto, 2026-11-22). Qualquer proporção, com `contain` e faixas de `--color-letterbox` (preto) (D-41) | Detalhes do jogo, como arte dominante |
+| `background` | Imagem dos detalhes, de preferência 1920×1080 (16:9); assim chamada na interface (decisão do dono do projeto, 2026-11-22). Qualquer proporção, com `contain` e faixas de `--color-letterbox` (preto); uma imagem 16:9 preenche o espaço com `cover` (D-41) | Detalhes do jogo, como arte dominante |
 | `header` | Imagem larga (`header_image` da Steam, cerca de 2:1) | Lista de conquistas, miniatura de cada jogo |
-| `launch` | Imagem de abertura, de preferência 16:9, com `contain` e faixas de `--color-letterbox` (preto) (D-41); sem ela, usa-se o `background` | Tela inteira enquanto o jogo abre |
-| `home` | Imagem da home, de preferência 16:9, com `contain` e faixas de `--color-letterbox` (preto) (D-41); sem ela, usa-se o `launch` e, sem ele, o `background` (D-30) | Fundo do Início, desfocado e escurecido (D-25) |
+| `launch` | Imagem de abertura, de preferência 16:9, com `contain` e faixas de `--color-letterbox` (preto); uma imagem 16:9 preenche o espaço com `cover` (D-41); sem ela, usa-se o `background` | Tela inteira enquanto o jogo abre |
+| `home` | Imagem da home, de preferência 16:9, com `contain` e faixas de `--color-letterbox` (preto); uma imagem 16:9 preenche o espaço com `cover` (D-41); sem ela, usa-se o `launch` e, sem ele, o `background` (D-30) | Fundo do Início, desfocado e escurecido (D-25) |
 
 ### Regras
 

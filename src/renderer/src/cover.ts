@@ -1,4 +1,5 @@
 import { artworkUrl } from '../../shared/ipc/contract'
+import { wideArtFit } from './art-fit'
 import { t } from './strings'
 import './cover.css'
 
@@ -49,6 +50,12 @@ export function renderCover(root: HTMLElement, hash: string): void {
     image.style.cssText = fills
       ? 'width: 100%; height: 100%; object-fit: contain'
       : 'max-width: 40%; max-height: 40%; object-fit: contain'
+    // A 16:9 image fills the screen; any other shows whole, with black bars (D-41).
+    if (fills) {
+      image.onload = () => {
+        image.style.objectFit = wideArtFit(image.naturalWidth, image.naturalHeight)
+      }
+    }
     root.replaceChildren(image, loading())
     return
   }

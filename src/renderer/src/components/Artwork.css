@@ -18,9 +18,12 @@
   aspect-ratio: 16 / 9;
   background: var(--color-letterbox);
 }
-/* Any proportion shows whole, with black bars (owner decision, D-41). */
+/* Any proportion shows whole, with black bars; a 16:9 image fills the panel (D-41, art-fit.ts). */
 .artwork--background .artwork__image {
   object-fit: contain;
+}
+.artwork--background .artwork__image[data-fit='cover'] {
+  object-fit: cover;
 }
 .artwork--header {
   aspect-ratio: 460 / 215;

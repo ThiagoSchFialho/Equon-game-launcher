@@ -91,6 +91,19 @@ describe('the cover page', () => {
     expect(image?.style.objectFit).toBe('contain')
   })
 
+  it('fills the screen with a 16:9 image once it is loaded, as before D-41', () => {
+    const image = page({ game: '7', art: 'launch', version: 'v1' }).querySelector('img')
+    const loaded = (width: number, height: number): string | undefined => {
+      if (!image) return undefined
+      Object.defineProperty(image, 'naturalWidth', { value: width, configurable: true })
+      Object.defineProperty(image, 'naturalHeight', { value: height, configurable: true })
+      image.dispatchEvent(new Event('load'))
+      return image.style.objectFit
+    }
+    expect(loaded(1920, 1080)).toBe('cover')
+    expect(loaded(1024, 768)).toBe('contain')
+  })
+
   it('without one, shows the logo whole', () => {
     const image = page({ game: '7', art: 'logo' }).querySelector('img')
     expect(image?.getAttribute('src')).toBe('equon-art://game/7/logo')

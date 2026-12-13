@@ -629,7 +629,7 @@ Whether to offer a manual "refresh metadata" action for a single game is not dec
 
 ### 3.40 D-41 — Wide images of any proportion (Accepted, after Phase 8)
 
-**Owner decision (2026-12-05):** the three images that expected 16:9 (`background`, `launch`, `home`) take any proportion. They are shown whole (`object-fit: contain`), and what the image does not fill is pure black, a new token `--color-letterbox` (`#000000`; the owner first chose `--color-background`, then black the same day): bars above and below for a wider image, at the sides for a narrower one. This holds on the game page, the launch cover, the Home background (still blurred and dimmed, D-25) and the previews of "Editar artes".
+**Owner decision (2026-12-05):** the three images that expected 16:9 (`background`, `launch`, `home`) take any proportion. They are shown whole (`object-fit: contain`), and what the image does not fill is pure black, a new token `--color-letterbox` (`#000000`; the owner first chose `--color-background`, then black the same day): bars above and below for a wider image, at the sides for a narrower one. This holds on the game page, the launch cover, the Home background (still blurred and dimmed, D-25) and the previews of "Editar artes". A 16:9 image (within the 5% it was accepted with before) still fills its space with `cover`, as before D-41: the game page's panel is not exactly 16:9, and `contain` left thin bars above and below every image there (owner's report, 2026-12-07). The fit is decided once the image loads (`renderer/src/art-fit.ts`).
 
 **Validation.** `hasExpectedProportion` no longer checks those kinds (type, size and decoding still are); the covers keep theirs. A file, an IGDB image or a gallery image of any proportion is accepted.
 
