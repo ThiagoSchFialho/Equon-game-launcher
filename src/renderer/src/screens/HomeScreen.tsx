@@ -11,6 +11,7 @@ import { StateMessage } from '../components/StateMessage'
 import { TopBar } from '../components/TopBar'
 import { useGames } from '../data/games'
 import { useHomeCovers } from '../data/home-covers'
+import { shelfGames, topShelf, type HomeFolder } from '../data/home-folders'
 import { useHomeLaunch } from '../data/home-launch'
 import { useFocusManager, useScreenActions } from '../focus/focus-context'
 import { FocusScope } from '../focus/FocusProvider'
@@ -84,18 +85,38 @@ export function HomeScreen(): React.JSX.Element {
   // "Em cima" limits to 10 and offers "Mostrar todos os jogos" after them (owner decision).
   const limit = position === 'top' ? TOP_HOME_GAMES_LIMIT : HOME_GAMES_LIMIT
   const limited = covers.limited && !(position === 'top' && homeCovers.showAll)
-  const shown = limited ? all.slice(0, limit) : all
-  const canShowAll = position === 'top' && limited && all.length > limit
+  // "Em cima" groups the Switch and PS2 games in folders (D-42); the limit counts the others.
+  const shelf =
+    position === 'top' ? topShelf(all, limited ? limit : null, homeCovers.openFolder) : null
+  const counted = shelf ? shelf.loose : all
+  // The games on screen, an open folder's included.
+  const shown = shelf
+    ? shelf.entries.flatMap((entry) => (entry.kind === 'game' ? [entry.game] : []))
+    : limited
+      ? all.slice(0, limit)
+      : all
+  const canShowAll = position === 'top' && limited && counted.length > limit
   // Every game showing with the limit on: "Mostrar menos" goes back to 10 (owner decision).
   const canShowLess =
-    position === 'top' && covers.limited && homeCovers.showAll && all.length > limit
+    position === 'top' && covers.limited && homeCovers.showAll && counted.length > limit
   // A on "Mostrar todos os jogos": every game, the setting unchanged, and the focus on the first
   // game that was left out.
   const pendingFocus = useRef<string | null>(null)
   const showAll = (): void => {
-    const next = all[limit]
+    const next = counted[limit]
     pendingFocus.current = next ? homeCardId(next) : null
     homeCovers.setShowAll(true)
+  }
+  // A on a folder (D-42): it opens with the focus on its first game, closing any other; A on an
+  // open folder closes it, the focus staying on it.
+  const toggleFolder = (folder: HomeFolder): void => {
+    if (homeCovers.openFolder === folder.origin) {
+      homeCovers.setOpenFolder(null)
+      return
+    }
+    const first = folder.games[0]
+    pendingFocus.current = first ? homeCardId(first) : null
+    homeCovers.setOpenFolder(folder.origin)
   }
   // "Mostrar menos": back to 10, the focus on "Mostrar todos", which takes its place.
   const showLess = (): void => {
@@ -142,7 +163,7 @@ export function HomeScreen(): React.JSX.Element {
         action={{ id: 'home:retry', label: t.library.retry, onConfirm: reload }}
       />
     )
-  } else if (shown.length === 0) {
+  } else if ((shelf ? shelf.entries.length : shown.length) === 0) {
     content = (
       <StateMessage
         message={t.home.empty}
@@ -164,11 +185,12 @@ export function HomeScreen(): React.JSX.Element {
           onMenu={setMenuGame}
           backdropTarget={homeElement}
         />
-      ) : position === 'top' ? (
-        // "Em cima" adds the focused game's panel under the shelf (D-29).
+      ) : shelf ? (
+        // "Em cima" adds the focused game's panel under the shelf (D-29) and folders (D-42).
         <TopHome
-          games={shown}
+          entries={shelf.entries}
           onOpen={open}
+          onFolder={toggleFolder}
           opensToPlay={directLaunch}
           onMenu={setMenuGame}
           backdropTarget={homeElement}
@@ -184,7 +206,7 @@ export function HomeScreen(): React.JSX.Element {
       ) : (
         <CoverShelf
           side={position}
-          games={shown}
+          entries={shelfGames(shown)}
           onOpen={open}
           opensToPlay={directLaunch}
           onMenu={setMenuGame}

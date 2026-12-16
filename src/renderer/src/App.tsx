@@ -125,6 +125,7 @@ function App(): React.JSX.Element {
   // The Home covers (D-27): read once, then Settings › Aparência keeps them up to date.
   const [homeCoverSettings, setHomeCoverSettings] = useState<HomeCoverSettings>(DEFAULT_HOME_COVERS)
   const [showAllCovers, setShowAllCovers] = useState(false)
+  const [openHomeFolder, setOpenHomeFolder] = useState<string | null>(null)
   const homeCovers = useMemo<HomeCoversState>(
     () => ({
       settings: homeCoverSettings,
@@ -134,9 +135,11 @@ function App(): React.JSX.Element {
         setHomeCoverSettings(settings)
       },
       showAll: showAllCovers,
-      setShowAll: setShowAllCovers
+      setShowAll: setShowAllCovers,
+      openFolder: openHomeFolder,
+      setOpenFolder: setOpenHomeFolder
     }),
-    [homeCoverSettings, showAllCovers]
+    [homeCoverSettings, showAllCovers, openHomeFolder]
   )
   // "Ignorar tela do jogo na home" (D-28): read once, then Settings › Sistema keeps it up to date.
   const [directLaunch, setDirectLaunch] = useState(false)

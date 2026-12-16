@@ -69,21 +69,26 @@
   inset: 0;
 }
 
+/*
+ * Where a slot starts, from its distance to the focus (--rel). Before the focus: one small step
+ * per cover to the left. After it: past the large cover, then one small step per cover;
+ * clamp(0, rel, 1) is 1 only after the focus. The focused cover has twice the gap on each side
+ * (owner decision): clamp(-1, rel, 1) adds one more gap to every cover before it (to the left)
+ * and after it (to the right). A folder's line starts where its first game does (D-42).
+ */
+.home-shelf__slot,
+.home-shelf__folder-line {
+  --x: calc(
+    var(--edge) + var(--rel) * var(--small-step) + clamp(0, var(--rel), 1) *
+      (var(--big) - var(--small)) + clamp(-1, var(--rel), 1) * var(--card-gap)
+  );
+}
+
 .home-shelf__slot {
   position: absolute;
   left: 0;
   bottom: var(--row-edge);
   width: var(--card-width);
-  /*
-   * Before the focus: one small step per cover to the left. After it: past the large cover,
-   * then one small step per cover; clamp(0, rel, 1) is 1 only after the focus. The focused
-   * cover has twice the gap on each side (owner decision): clamp(-1, rel, 1) adds one more gap
-   * to every cover before it (to the left) and after it (to the right).
-   */
-  --x: calc(
-    var(--edge) + var(--rel) * var(--small-step) + clamp(0, var(--rel), 1) *
-      (var(--big) - var(--small)) + clamp(-1, var(--rel), 1) * var(--card-gap)
-  );
   /* Shrunk from the bottom left corner, so every cover stays level with the large one. */
   transform-origin: left bottom;
   transform: translateX(var(--x)) scale(var(--small-scale));
@@ -137,6 +142,40 @@
   height: auto;
 }
 
+/*
+ * A folder of "Em cima" (D-42), drawn as a cover: a 2×2 mosaic of its games' square covers
+ * (owner decision) on the shortcut's dark see-through square, which shows as a thin line between
+ * them.
+ */
+.home-shelf__folder {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  aspect-ratio: 1 / 1;
+  background: color-mix(in srgb, var(--color-background) 75%, transparent);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
+}
+
+.home-shelf__folder-cell {
+  min-width: 0;
+  min-height: 0;
+  /* The folder's corner minus the line around the cells, so the curves stay parallel. */
+  border-radius: calc(var(--radius-card) - var(--space-1));
+  overflow: hidden;
+}
+
+/* A cell with no game, in a folder of fewer than four: a little lighter than the folder. */
+span.home-shelf__folder-cell {
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+}
+
+/* Too small for a title: a game without a cover is only the placeholder's colour there. */
+.home-shelf__folder-cell .artwork__placeholder span {
+  display: none;
+}
+
 /* "Em cima": the mirror of everything above that depends on the side. */
 .home-shelf[data-side='top'] {
   /* A larger focused cover; the small ones keep their size (owner decision). */
@@ -173,6 +212,93 @@
   transform-origin: left top;
 }
 
+/*
+ * An open folder's games (D-42): 20px lower than the other covers (owner decision), fading in as
+ * the folder opens, while the covers after them slide aside with the usual transform.
+ */
+.home-shelf[data-side='top'] .home-shelf__slot[data-in-folder='true'] {
+  transform: translateX(var(--x)) translateY(var(--space-5)) scale(var(--small-scale));
+  animation: home-folder-in var(--motion-screen) var(--motion-easing) both;
+}
+
+.home-shelf[data-side='top'] .home-shelf__slot[data-in-folder='true'][data-current='true'] {
+  transform: translateX(var(--x)) translateY(var(--space-5)) scale(var(--focus-scale));
+}
+
+@keyframes home-folder-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * A thin dark line with round ends over an open folder's games (owner requests, D-42), 3px under
+ * the other covers' top, from the first game's left edge to the last one's right edge.
+ * It follows the covers in the same animation, with transforms only: a 1rem body stretched by
+ * --span, the games' width in rem, between two round ends that only move (a stretched round end
+ * would not stay round). The width as a number needs the sizes as numbers too (--card-width-n,
+ * --card-gap-n, set with --small-scale in CoverShelf.tsx): x(end) - x(start), worked out as for
+ * --x, plus the last cover's width. Opaque, so where the ends meet the body never shows.
+ */
+.home-shelf__folder-line {
+  --rel: var(--rel-start);
+  /* Thinner than at first (owner decision). */
+  --thickness-n: 0.1875;
+  --thickness: calc(var(--thickness-n) * 1rem);
+  --w: var(--card-width-n);
+  --g: var(--card-gap-n);
+  --span: calc(
+    (var(--rel-end) - var(--rel-start)) * (var(--w) * var(--small-scale) + var(--g)) +
+      (clamp(0, var(--rel-end), 1) - clamp(0, var(--rel-start), 1)) * var(--w) *
+      (var(--focus-scale) - var(--small-scale)) +
+      (clamp(-1, var(--rel-end), 1) - clamp(-1, var(--rel-start), 1)) * var(--g) + var(--w) *
+      (var(--small-scale) + var(--end-current) * (var(--focus-scale) - var(--small-scale)))
+  );
+  position: absolute;
+  left: 0;
+  /* Higher and darker than at first, then 3px lower (owner decisions); rem follows the window. */
+  top: calc(var(--row-edge) + 0.1875rem);
+  width: 0;
+  height: var(--thickness);
+  animation: home-folder-in var(--motion-screen) var(--motion-easing) both;
+  pointer-events: none;
+}
+
+.home-shelf__folder-line::before,
+.home-shelf__folder-line::after,
+.home-shelf__folder-line-body {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: var(--color-background);
+  transition: transform var(--motion-screen) var(--motion-easing);
+}
+
+/* The round ends: a circle at each edge. */
+.home-shelf__folder-line::before,
+.home-shelf__folder-line::after {
+  width: var(--thickness);
+  border-radius: 50%;
+}
+
+.home-shelf__folder-line::before {
+  transform: translateX(var(--x));
+}
+
+.home-shelf__folder-line::after {
+  transform: translateX(calc(var(--x) + var(--span) * 1rem - var(--thickness)));
+}
+
+/* Between the ends' centres, stretched. */
+.home-shelf__folder-line-body {
+  width: 1rem;
+  transform-origin: left center;
+  transform: translateX(calc(var(--x) + var(--thickness) / 2))
+    scaleX(calc(var(--span) - var(--thickness-n)));
+}
+
 /* 10px under the small covers: its bottom level with the focused cover's bottom. */
 .home-shelf[data-side='top'] .home-shelf__name {
   /* 10px under the small covers, then 5px lower (owner decision); rem follows the window. */
@@ -186,4 +312,9 @@
   font-size: var(--font-size-shelf-title-large);
   font-weight: var(--font-weight-regular);
   line-height: calc(var(--font-size-shelf-title-large) * 1.25 + 0.625rem);
+}
+
+/* Under a game of an open folder, as much lower as its cover (D-42); it moves while hidden. */
+.home-shelf[data-side='top'] .home-shelf__name[data-in-folder='true'] {
+  transform: translateY(var(--space-5));
 }

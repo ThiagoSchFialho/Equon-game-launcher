@@ -334,7 +334,7 @@ Linhas criadas pela migração inicial:
 | `steam` | Steam | Única origem com adaptador automático (descoberta, metadados, conquistas) |
 | `manual` | Jogo Local | Jogos de PC de qualquer launcher (Epic, GOG, ...). Nome alterado de "PC" para "Jogo Local" pela migração `0002` |
 | `yuzu` | Yuzu | Jogos de Nintendo Switch pelo emulador Yuzu (3.12) |
-| `ps2` | PlayStation 2 | Sem emulador suportado por enquanto: funciona como jogo comum (executável) |
+| `ps2` | PlayStation 2 | Jogos de PlayStation 2 pelo emulador PCSX2 (D-39, 3.12) |
 
 Regras:
 

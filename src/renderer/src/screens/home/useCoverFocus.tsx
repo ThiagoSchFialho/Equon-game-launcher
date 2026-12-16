@@ -4,6 +4,7 @@ import type { GameSummary } from '../../../../shared/ipc/contract'
 import { HomeArtBackdrop } from '../../components/HomeArtBackdrop'
 import { homeArtUrl, shownHomeArt, useHomeArt } from '../../data/home-art'
 import { useHomeCovers } from '../../data/home-covers'
+import { HOME_FOLDERS, type HomeFolder, type ShelfEntry } from '../../data/home-folders'
 import { useFocusManager } from '../../focus/focus-context'
 import { prefersReducedMotion } from '../../focus/focus-manager'
 
@@ -14,6 +15,40 @@ export const HOME_SCOPE = 'screen:home'
  * `game-card:square:<id>`, and the same id on both screens kept a Home focus in the Library.
  */
 export const homeCardId = (game: GameSummary): string => `home-card:${game.id}`
+/** The focus id of an "Em cima" folder (D-42). */
+export const homeFolderId = (origin: string): string => `home-folder:${origin}`
+
+/**
+ * An item of a Home row as the focus sees it: a key that stays with it when the row changes
+ * (a game's id; a negative number for anything else), its focus id and its background art.
+ */
+export interface CoverEntry {
+  key: number
+  focusId: string
+  art: string | null
+}
+
+export const gameEntry = (game: GameSummary): CoverEntry => ({
+  key: game.id,
+  focusId: homeCardId(game),
+  art: homeArtUrl(game)
+})
+
+/** A folder's key: below the other negative keys (-1 to -4), one per folder. */
+const folderKey = (folder: HomeFolder): number =>
+  -10 - HOME_FOLDERS.findIndex((known) => known.origin === folder.origin)
+
+/** The entries of a shelf; a folder shows the art of its most recently played game. */
+export const shelfEntries = (entries: readonly ShelfEntry[]): CoverEntry[] =>
+  entries.map((entry) =>
+    entry.kind === 'game'
+      ? gameEntry(entry.game)
+      : {
+          key: folderKey(entry.folder),
+          focusId: homeFolderId(entry.folder.origin),
+          art: entry.folder.games[0] ? homeArtUrl(entry.folder.games[0]) : null
+        }
+  )
 /** Each half of the name's fade: half of --motion-focus (CenteredCovers.css, CoverShelf.css). */
 const INFO_FADE_MS = 70
 /**
@@ -24,7 +59,7 @@ const ART_SETTLE_MS = 150
 /** The art layer of the item at index -1; game ids are always positive. */
 const LEADING_ART = -1
 /**
- * The item after the last game (`games.length`), which has no art: "Mostrar todos os jogos"
+ * The item after the last game (`entries.length`), which has no art: "Mostrar todos os jogos"
  * (TRAILING_MORE) or "Mostrar menos" (TRAILING_LESS), two items as far as the focus goes.
  */
 const TRAILING_MORE = -2
@@ -35,7 +70,7 @@ const trailingKey = (kind: TrailingKind): number =>
 /** The art layer of the item after the last game: one image for both, so no fade between them. */
 const TRAILING_ART = -4
 
-/** An item of the row by its game id (LEADING_ART for index -1), and where it was then. */
+/** An item of the row by its key (LEADING_ART for index -1), and where it was then. */
 interface Item {
   key: number
   at: number
@@ -60,7 +95,8 @@ export interface CoverFocus {
  * it on screen.
  */
 export function useCoverFocus(
-  games: GameSummary[],
+  /** The row's items in order: games (gameEntry), and on "Em cima" folders too (D-42). */
+  entries: CoverEntry[],
   backdropTarget: HTMLElement | null,
   /** The background art of the item at index -1 (D-32: the Settings shortcut), if any. */
   leadingArt: string | null = null,
@@ -71,38 +107,38 @@ export function useCoverFocus(
 ): CoverFocus {
   const homeArt = shownHomeArt(useHomeArt().settings, useHomeCovers().settings.position)
   const manager = useFocusManager()
-  // The focused item and the one the name shows are kept as game ids (LEADING_ART for index -1),
-  // not positions: when a game closes it moves to the front of the Home, and the focus, which
-  // stays on its card, must take the layout with it.
+  // The focused item and the one the name shows are kept as keys (LEADING_ART for index -1), not
+  // positions: when a game closes it moves to the front of the Home, and the focus, which stays
+  // on its card, must take the layout with it.
   const [focused, setFocused] = useState<Item>(() => {
     const restored = manager.rememberedFocus(HOME_SCOPE)
     const at = Math.max(
-      games.findIndex((game) => homeCardId(game) === restored),
+      entries.findIndex((entry) => entry.focusId === restored),
       0
     )
-    return { key: games[at]?.id ?? LEADING_ART, at }
+    return { key: entries[at]?.key ?? LEADING_ART, at }
   })
   const [info, setInfo] = useState<Item>(focused)
   const indexOf = (item: Item): number => {
     if (item.key === LEADING_ART) return -1
     if (item.key === TRAILING_MORE || item.key === TRAILING_LESS) {
       // While drawn, after the last game.
-      if (trailing && item.key === trailingKey(trailing)) return games.length
+      if (trailing && item.key === trailingKey(trailing)) return entries.length
       // Gone, after "Mostrar todos": where it was, which is where the first game it showed now
       // is, so the shelf does not move (owner's idea). After "Mostrar menos": its place is past
       // the shorter list, so the item that follows it there, "Mostrar todos".
-      if (item.at < games.length) return item.at
-      return trailing ? games.length : games.length - 1
+      if (item.at < entries.length) return item.at
+      return trailing ? entries.length : entries.length - 1
     }
-    const found = games.findIndex((game) => game.id === item.key)
-    // A game that has just left the list: where it was.
-    return found !== -1 ? found : Math.max(0, Math.min(item.at, games.length - 1))
+    const found = entries.findIndex((entry) => entry.key === item.key)
+    // An item that has just left the list (a game, a closed folder's game): where it was.
+    return found !== -1 ? found : Math.max(0, Math.min(item.at, entries.length - 1))
   }
   const index = indexOf(focused)
   const infoIndex = indexOf(info)
   const [infoHidden, setInfoHidden] = useState(false)
   const infoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // The background art: the games of the last two images, the newest fading in on top. Until
+  // The background art: the items of the last two images, the newest fading in on top. Until
   // the first focus, the guessed item: a layout that mounts again (Settings answering after the
   // games, "Centro" giving way to "Em cima") keeps the same focus id, so no focus comes.
   const [artLayers, setArtLayers] = useState<number[]>([])
@@ -118,30 +154,29 @@ export function useCoverFocus(
   // The first place is the most recent game. When another game takes it (one played outside
   // Equon, synced from Steam at startup), a focus on the first place moves to it; a focus on any
   // other card stays on its game, as for a game that just started (owner decision).
-  const firstId = games[0]?.id
-  const previousFirst = useRef(firstId)
+  const firstKey = entries[0]?.key
+  const previousFirst = useRef(firstKey)
   useEffect(() => {
     const before = previousFirst.current
-    previousFirst.current = firstId
-    const first = games[0]
-    if (before === undefined || before === firstId || !first) return
-    const was = games.find((game) => game.id === before)
-    if (was && manager.focusedId === homeCardId(was)) manager.focus(homeCardId(first))
-  }, [firstId, games, manager])
+    previousFirst.current = firstKey
+    const first = entries[0]
+    if (before === undefined || before === firstKey || !first) return
+    const was = entries.find((entry) => entry.key === before)
+    if (was && manager.focusedId === was.focusId) manager.focus(first.focusId)
+  }, [firstKey, entries, manager])
 
-  const byId = new Map(games.map((game) => [game.id, game]))
-  // A layer is a game id, LEADING_ART for the item at index -1 or TRAILING_ART for the one after
-  // the last game; all resolve to a URL.
+  const byKey = new Map(entries.map((entry) => [entry.key, entry]))
+  // A layer is an item's key, LEADING_ART for the item at index -1 or TRAILING_ART for the one
+  // after the last game; all resolve to a URL.
   const artUrl = (id: number): string | null | undefined => {
     if (id === LEADING_ART) return leadingArt
     if (id === TRAILING_ART) return trailingArt
-    const game = byId.get(id)
-    return game ? homeArtUrl(game) : undefined
+    return byKey.get(id)?.art
   }
   const artIdAt = (i: number): number | undefined => {
     if (i === -1) return leadingArt ? LEADING_ART : undefined
-    if (i === games.length && trailing) return trailingArt ? TRAILING_ART : undefined
-    return games[i]?.id
+    if (i === entries.length && trailing) return trailingArt ? TRAILING_ART : undefined
+    return entries[i]?.key
   }
 
   const showArt = (id: number | undefined): void => {
@@ -158,9 +193,9 @@ export function useCoverFocus(
     key:
       i === -1
         ? LEADING_ART
-        : i === games.length && trailing
+        : i === entries.length && trailing
           ? trailingKey(trailing)
-          : (games[i]?.id ?? LEADING_ART),
+          : (entries[i]?.key ?? LEADING_ART),
     at: i
   })
 

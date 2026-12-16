@@ -90,6 +90,7 @@ When a decision is confirmed, change its status to **Accepted** and add a line t
 | D-39 | PCSX2 as a second emulator | Accepted | Like Yuzu: PlayStation 2 games (origin `ps2`) store only the disc and open with `pcsx2-qt.exe -fullscreen -batch -- "<rom>"`; a ROM folder adds .iso/.chd/.cso/.zso; migration 0025; see §3.38 |
 | D-40 | TheGamesDB fanart for the 16:9 images | Accepted | The user's own key (Conexões, `safeStorage`); "Editar artes" searches the game by name on its platform and offers its 16:9 fanart and up to 3 16:9 screenshots for the details, launch and Home images; only on request, never automatic; migration 0026; see §3.39 |
 | D-41 | Wide images of any proportion | Accepted | The details, launch and Home images take any proportion and show whole, with black bars (`--color-letterbox`); the Steam and TheGamesDB galleries list every image; automatic downloads still prefer 16:9; see §3.40 |
+| D-42 | Folders on the "Em cima" Home | Accepted | The `yuzu` and `ps2` games grouped in "Nintendo Switch" and "PlayStation 2" folders, drawn as a mosaic of their covers, in the place of their most recent game; A opens one, its games 20px lower after it, under a line; the focus stays among them until B closes it; nothing stored; see §3.41 |
 | D-24 | Interface sounds | Accepted | Sounds on moving, confirming, going back and opening modals; on by default, `USERS.ui_sounds`; silent while a game runs; see §3.23 |
 | D-16 | Refresh frequency for `appdetails` metadata | Accepted | Fetched only when a game is discovered/added; failed fetches are retried (§3.14) |
 | D-17 | Steam launch mechanism | Accepted | `steam://rungameid/<appid>`, built in the main process (§3.12) |
@@ -637,6 +638,18 @@ Whether to offer a manual "refresh metadata" action for a single game is not dec
 
 **Unchanged.** Automatic downloads still prefer 16:9: IGDB's background is the widest 16:9 image of at least 1280 px, and Steam's store backgrounds and screenshots are 16:9 anyway.
 
+### 3.41 D-42 — Folders on the "Em cima" Home (Accepted, after Phase 8)
+
+**Owner decisions (2026-12-16):** on the "Em cima" Home only (D-27), the games of origin `yuzu` are grouped in a "Nintendo Switch" folder and those of origin `ps2` in a "PlayStation 2" folder; every other game (Steam, Jogo Local, origins the user created) is listed as before. Only these two folders for now. A folder appears only with at least one game on the Home (installed and not hidden).
+
+- **Drawn as a cover:** the size, focus ring and transforms of a cover, with a 2×2 mosaic of the square covers of its 4 most recently played games (owner's choice among a drawn icon, an image of the owner's and the mosaic) on the Settings shortcut's dark see-through square, which shows as a thin line between them; a folder of fewer than four games leaves the other cells dark. Focused, the name line says "Nintendo Switch" or "PlayStation 2", the background art (D-25) is its most recently played game's, and there is no panel under it (D-29): down does nothing.
+- **Place:** each folder sits in the place of its most recently played game, in the Home's order by last session (owner decision), so playing a Switch game brings its folder to the front.
+- **Opening:** A opens it and the focus goes to its first game (owner decision); its games show right after it, as normal covers but 20px lower (`--space-5`, owner decision), fading in, and the covers after them slide aside. A thin dark line (3px, `--color-background`) with round ends runs over them, 3px under the other covers' top, from the first one's left edge to the last one's right edge (owner request, after a sketch; then higher, darker, thinner, with round ends and 3px lower, owner decisions). It follows them in the same animation with transforms only, worked out like the covers' (`--x`, and `--span` from the sizes as numbers): a body stretched sideways between two round ends that only move, since a stretched round end would not stay round. The name under a game of the folder is as much lower. A, X, the menu and the panel work on them as on any cover.
+- **Closing:** while a folder is open, the focus stays among its games (owner decision, which replaced a first one where the focus could leave it): left on the first one, right on the last one and up do nothing; down still enters the panel of the focused game, which B or up leaves for its cover. B on one of its games closes the folder, with the focus on it. Anywhere else B still does nothing. The focus is never trapped: B always closes it, and LB/RB still change section. With the mouse, a click on the open folder closes it, and a click on another folder opens that one and closes the first. The open folder is kept in memory while the launcher is open (`HomeCoversState.openFolder`), so a game page and back finds it open, with the focus on that game.
+- **Limit (D-31):** "Limitar jogos na home" counts the games of their own only; the folders always show, with all their games. "Mostrar todos os jogos" moves the focus to the first game of its own that was left out.
+
+**Code.** `renderer/src/data/home-folders.ts` builds the shelf (`topShelf`: games, folders and the open folder's games, `ShelfEntry`). `CoverShelf` takes entries instead of games ("Embaixo" passes games only) and draws a folder as `ShelfFolder`; `useCoverFocus` works on `CoverEntry` (a key, a focus id and an art URL), a folder's key being negative like the shortcuts'. Nothing is stored and no column changes.
+
 ## 4. Inconsistencies found across the project docs
 
 Items 1–6 have accepted decisions (D-02, D-04 to D-08) and are now reflected in `DATA_BASE_CONTEXT.md` v0.2 and `PRODUCT.md` v0.2. Item 7 follows the Epic/GOG decision. Items 8–9 are housekeeping; item 9 (documentation language) is still open.
@@ -1042,6 +1055,7 @@ A change is ready when it meets its acceptance criteria, respects layer boundari
 | 2026-12-05 | 0.77 | D-39: PCSX2 as a second emulator, for PlayStation 2 games (migration 0025; §3.38). |
 | 2026-12-05 | 0.78 | D-40: TheGamesDB fanart for the 16:9 images, on request in "Editar artes" (migration 0026; §3.39). |
 | 2026-12-05 | 0.79 | D-41: the details, launch and Home images take any proportion, shown whole with black bars (§3.40). |
+| 2026-12-16 | 0.80 | D-42: folders for the Switch and PS2 games on the "Em cima" Home (§3.41). |
 | 2026-11-04 | 0.21 | Emulators move from a Library button and screen to a Settings tab. |
 | 2026-11-04 | 0.20 | Fullscreen presentation fix: `disable-direct-composition` at startup (§12). |
 | 2026-11-04 | 0.19 | Phase 6c: artwork queue (Steam `header_image` and `background_raw`, best-voted SteamGridDB covers and logo), image host allowlist, WebP header check, SteamGridDB search for manual games, duplicate review in Settings. |

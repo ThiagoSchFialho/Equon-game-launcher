@@ -209,6 +209,19 @@ limitações, condições de teste e método de inicialização suportado.
     as "Configurações rápidas" (D-33): atualizar a biblioteca, tela cheia,
     ignorar a tela do jogo na home e limitar os jogos na home, alteradas
     ali na hora.
+-   Também só no "Em cima" (D-42), os jogos de Nintendo Switch e de
+    PlayStation 2 ficam em duas pastas, "Nintendo Switch" e "PlayStation
+    2", desenhadas como capas com um mosaico das capas dos jogos delas,
+    cada uma no lugar do seu jogo jogado mais recentemente. O A abre a
+    pasta e leva o foco ao primeiro jogo dela; os jogos aparecem logo
+    depois da pasta, 20 px mais baixos, com uma linha fina por cima deles.
+    Com a pasta aberta, o foco não sai dos jogos dela (só desce para o
+    painel do jogo); o B fecha a pasta e devolve o foco a ela. Com o mouse,
+    clicar na pasta aberta a fecha, e abrir outra pasta fecha a primeira.
+    O limite de jogos na home não conta os
+    jogos das pastas: elas sempre aparecem, com todos os seus jogos. Os
+    outros jogos (Steam, Jogo Local e origens criadas pelo usuário)
+    aparecem como antes.
 -   Marcar como zerado e ocultar/mostrar ficam no menu de opções do
     jogo, para qualquer origem.
 -   Arquitetura preparada para filtros adicionais sem reconstruir a

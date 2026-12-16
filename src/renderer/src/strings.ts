@@ -74,6 +74,12 @@ export const t = {
     showAll: 'Mostrar todos os jogos',
     /** The same item once every game shows: back to 10 (owner decision). */
     showLess: 'Mostrar menos',
+    /** "Em cima"'s folders (D-42), by origin key. */
+    folders: {
+      yuzu: 'Nintendo Switch',
+      ps2: 'PlayStation 2'
+    },
+    folderGames: (count: number) => (count === 1 ? 'Pasta com 1 jogo' : `Pasta com ${count} jogos`),
     spotlight: {
       recent: 'Últimas conquistas',
       all: 'Ver todas',

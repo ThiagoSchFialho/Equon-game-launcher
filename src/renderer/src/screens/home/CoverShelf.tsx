@@ -1,4 +1,5 @@
 import type { GameSummary } from '../../../../shared/ipc/contract'
+import { Artwork } from '../../components/Artwork'
 import { GameCard } from '../../components/GameCard'
 import { useFocusable } from '../../focus/focus-context'
 import {
@@ -8,8 +9,19 @@ import {
   shownCovers,
   useHomeCovers
 } from '../../data/home-covers'
-import { homeCardId, useCoverFocus, type TrailingKind } from './useCoverFocus'
+import type { HomeFolder, ShelfEntry } from '../../data/home-folders'
+import { t } from '../../strings'
+import {
+  homeCardId,
+  homeFolderId,
+  shelfEntries,
+  useCoverFocus,
+  type TrailingKind
+} from './useCoverFocus'
 import './CoverShelf.css'
+
+/** A folder's mosaic shows the covers of its most recently played games (owner decision, D-42). */
+const MOSAIC_CELLS = 4
 
 /**
  * "Capas da home" › Embaixo and Em cima (D-27): a shelf close to the footer, or mirrored close
@@ -20,19 +32,21 @@ import './CoverShelf.css'
  */
 export function CoverShelf({
   side,
-  games,
+  entries,
   onOpen,
   opensToPlay,
   onMenu,
   backdropTarget,
   below,
   onCardDown,
+  onFolder,
   leading,
   trailing
 }: {
   /** "Embaixo" by the footer, or "Em cima" by the top bar: the same shelf, mirrored. */
   side: 'top' | 'bottom'
-  games: GameSummary[]
+  /** Games, and on "Em cima" folders and an open folder's games (D-42; data/home-folders.ts). */
+  entries: ShelfEntry[]
   /** A on a cover: its page, or the game itself with "Ignorar tela do jogo na home" (D-28). */
   onOpen: (game: GameSummary) => void
   /** A plays the Play sound instead of the confirm one. */
@@ -53,6 +67,8 @@ export function CoverShelf({
   }) => React.ReactNode
   /** Down on the focused cover; true when it used the direction ("Em cima": always). */
   onCardDown?: (game: GameSummary) => boolean
+  /** A on a folder (D-42): it opens, or closes when open. */
+  onFolder?: (folder: HomeFolder) => void
   /**
    * A shortcut drawn as a cover before the first game ("Em cima"'s Configurações, D-32). It sits
    * at index -1: the focus still starts on the first game.
@@ -83,13 +99,22 @@ export function CoverShelf({
 }): React.JSX.Element {
   const covers = shownCovers(useHomeCovers().settings)
   const focus = useCoverFocus(
-    games,
+    shelfEntries(entries),
     backdropTarget,
     leading?.art ?? null,
     trailing?.kind ?? null,
     trailing?.art ?? null
   )
-  const focusedGame = games[focus.infoIndex]
+  const focusedEntry = entries[focus.infoIndex]
+  const focusedGame = focusedEntry?.kind === 'game' ? focusedEntry.game : undefined
+  const focusedFolder = focusedEntry?.kind === 'folder' ? focusedEntry.folder : undefined
+  const end = entries.length
+  // The open folder's games, one after the other: the line over them spans these (D-42).
+  const inFolder = entries.flatMap((entry, i) =>
+    entry.kind === 'game' && entry.folder !== null ? [{ i, origin: entry.folder }] : []
+  )
+  const folderFirst = inFolder[0]
+  const folderLast = inFolder.at(-1)
   return (
     <div
       className="home-shelf"
@@ -97,7 +122,10 @@ export function CoverShelf({
       style={
         {
           ...homeCoverStyle(covers),
-          '--small-scale': shelfSmallScale(coverWidthRem(covers))
+          '--small-scale': shelfSmallScale(coverWidthRem(covers)),
+          // The same sizes as numbers of rem, for the folder line's width (CoverShelf.css).
+          '--card-width-n': coverWidthRem(covers),
+          '--card-gap-n': covers.gap / 10
         } as React.CSSProperties
       }
     >
@@ -119,55 +147,99 @@ export function CoverShelf({
             />
           </div>
         )}
-        {games.map((game, i) => (
+        {entries.map((entry, i) => (
           <div
-            key={game.id}
+            key={entry.kind === 'game' ? `game:${entry.game.id}` : `folder:${entry.folder.origin}`}
             className="home-shelf__slot"
             data-current={i === focus.index}
+            // An open folder's games sit lower than the other covers (owner decision, D-42).
+            data-in-folder={entry.kind === 'game' && entry.folder !== null}
             style={{ '--rel': i - focus.index } as React.CSSProperties}
           >
-            <GameCard
-              game={game}
-              variant="square"
-              focusId={homeCardId(game)}
-              statusBadges={false}
-              scroll="none"
-              autoFocus={i === 0}
-              onFocus={() => focus.focusCard(i)}
-              confirmSound={opensToPlay ? 'play' : undefined}
-              onConfirm={() => onOpen(game)}
-              onMenu={() => onMenu(game)}
-              onDirection={
-                onCardDown ? (direction) => direction === 'down' && onCardDown(game) : undefined
-              }
-            />
+            {entry.kind === 'game' ? (
+              <GameCard
+                game={entry.game}
+                variant="square"
+                focusId={homeCardId(entry.game)}
+                statusBadges={false}
+                scroll="none"
+                autoFocus={i === 0}
+                onFocus={() => focus.focusCard(i)}
+                confirmSound={opensToPlay ? 'play' : undefined}
+                onConfirm={() => onOpen(entry.game)}
+                onMenu={() => onMenu(entry.game)}
+                onDirection={(direction) => {
+                  if (direction === 'down') return onCardDown ? onCardDown(entry.game) : false
+                  // An open folder keeps the focus until B (owner decision, D-42): up, and left
+                  // or right past its ends, do nothing.
+                  if (entry.folder === null) return false
+                  if (direction === 'up') return true
+                  if (direction === 'left') return i === folderFirst?.i
+                  return i === folderLast?.i
+                }}
+              />
+            ) : (
+              <ShelfFolder
+                folder={entry.folder}
+                open={entry.open}
+                autoFocus={i === 0}
+                onConfirm={() => onFolder?.(entry.folder)}
+                onFocus={() => focus.focusCard(i)}
+                // A folder has no panel under it: down does nothing, as on a game without one.
+                swallowDown={Boolean(onCardDown)}
+              />
+            )}
           </div>
         ))}
+        {folderFirst && folderLast && (
+          <div
+            // A new one for another folder, so it fades in again.
+            key={`folder-line:${folderFirst.origin}`}
+            className="home-shelf__folder-line"
+            aria-hidden="true"
+            style={
+              {
+                '--rel-start': folderFirst.i - focus.index,
+                '--rel-end': folderLast.i - focus.index,
+                '--end-current': folderLast.i === focus.index ? 1 : 0
+              } as React.CSSProperties
+            }
+          >
+            <span className="home-shelf__folder-line-body" />
+          </div>
+        )}
         {trailing && (
           <div
             className="home-shelf__slot"
-            data-current={focus.index === games.length}
-            style={{ '--rel': games.length - focus.index } as React.CSSProperties}
+            data-current={focus.index === end}
+            style={{ '--rel': end - focus.index } as React.CSSProperties}
           >
             <ShelfShortcut
               id={trailing.id}
               label={trailing.label}
               icon={trailing.icon}
               onConfirm={trailing.onConfirm}
-              onFocus={() => focus.focusCard(games.length)}
+              onFocus={() => focus.focusCard(end)}
             />
           </div>
         )}
       </div>
-      {(focusedGame ||
+      {(focusedEntry ||
         (leading && focus.infoIndex === -1) ||
-        (trailing && focus.infoIndex === games.length)) && (
-        <p className="home-shelf__name" data-hidden={focus.infoHidden}>
+        (trailing && focus.infoIndex === end)) && (
+        <p
+          className="home-shelf__name"
+          data-hidden={focus.infoHidden}
+          // Under a game of an open folder, as much lower as its cover (D-42).
+          data-in-folder={focusedEntry?.kind === 'game' && focusedEntry.folder !== null}
+        >
           {focusedGame
             ? focusedGame.title
-            : focus.infoIndex === games.length
-              ? trailing?.label
-              : leading?.label}
+            : focusedFolder
+              ? focusedFolder.label
+              : focus.infoIndex === end
+                ? trailing?.label
+                : leading?.label}
         </p>
       )}
       {below?.({
@@ -212,6 +284,68 @@ function ShelfShortcut({
       {...mouse}
     >
       <img src={icon} alt="" />
+    </button>
+  )
+}
+
+/**
+ * A folder of "Em cima" (D-42), drawn as a cover: a 2×2 mosaic of the square covers of its most
+ * recently played games (owner decision), the cells left dark when it has fewer than four.
+ */
+function ShelfFolder({
+  folder,
+  open,
+  autoFocus,
+  onConfirm,
+  onFocus,
+  swallowDown
+}: {
+  folder: HomeFolder
+  open: boolean
+  autoFocus: boolean
+  onConfirm: () => void
+  onFocus: () => void
+  swallowDown: boolean
+}): React.JSX.Element {
+  const { setElement, focused, mouse } = useFocusable<HTMLButtonElement>(
+    homeFolderId(folder.origin),
+    {
+      autoFocus,
+      onConfirm,
+      onFocus,
+      onDirection: swallowDown ? (direction) => direction === 'down' : undefined,
+      scroll: 'none'
+    }
+  )
+  const shown = folder.games.slice(0, MOSAIC_CELLS)
+  return (
+    <button
+      ref={setElement}
+      className="game-card home-shelf__folder"
+      data-focused={focused}
+      data-open={open}
+      aria-label={folder.label}
+      aria-description={t.home.folderGames(folder.games.length)}
+      aria-expanded={open}
+      tabIndex={-1}
+      {...mouse}
+    >
+      {Array.from({ length: MOSAIC_CELLS }, (_, i) => {
+        const game = shown[i]
+        return game ? (
+          <Artwork
+            key={game.id}
+            gameId={game.id}
+            kind="cover_square"
+            available={game.artwork}
+            version={game.artworkVersion}
+            title={game.title}
+            className="home-shelf__folder-cell"
+          />
+        ) : (
+          <span key={`empty:${i}`} className="home-shelf__folder-cell" />
+        )
+      })}
     </button>
   )
 }
