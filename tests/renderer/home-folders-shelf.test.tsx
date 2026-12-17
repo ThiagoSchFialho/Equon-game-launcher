@@ -176,4 +176,40 @@ describe('"Em cima" folders (D-42)', () => {
     await openHome('bottom')
     expect(shelf()).toEqual(['Tidebound', 'Ilha Perdida', 'Corrida', 'Floresta', 'Samurai'])
   })
+
+  it('with the limit on, a folder is one of the 10 items (owner decision)', async () => {
+    const played = (day: number): string => `2026-11-${String(day).padStart(2, '0')}T10:00:00Z`
+    // Ten games of their own and two Switch games, the newest of which is the 6th most recent.
+    const many = [
+      ...[20, 19, 18, 17, 16, 14, 13, 12, 11, 10].map((day, i) =>
+        summary(i + 1, `Jogo ${i + 1}`, { origin: 'steam', timeLastPlayed: played(day) })
+      ),
+      summary(21, 'Ilha Perdida', { origin: 'yuzu', timeLastPlayed: played(15) }),
+      summary(22, 'Floresta', { origin: 'yuzu', timeLastPlayed: played(1) })
+    ]
+    installFakeApi(many, {
+      settings: {
+        get: async () =>
+          settingsInfo({ homeCovers: { size: 74, gap: 35, position: 'top', limited: true } })
+      }
+    })
+    render(<App />)
+    await waitFor(() => expect(focused()).toBe('Jogo 1'))
+    // Eleven items: the folder takes the 6th place, so the 10th game is left out.
+    expect(shelf()).toEqual([
+      'Jogo 1',
+      'Jogo 2',
+      'Jogo 3',
+      'Jogo 4',
+      'Jogo 5',
+      'Nintendo Switch',
+      'Jogo 6',
+      'Jogo 7',
+      'Jogo 8',
+      'Jogo 9'
+    ])
+    act(() => screen.getByRole('button', { name: 'Mostrar todos os jogos' }).click())
+    await waitFor(() => expect(focused()).toBe('Jogo 10'))
+    expect(shelf()).toHaveLength(11)
+  })
 })

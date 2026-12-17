@@ -21,7 +21,7 @@ import { CenteredCovers } from './home/CenteredCovers'
 import { CoverShelf } from './home/CoverShelf'
 import { SPOTLIGHT_PREFIX } from './home/GameSpotlight'
 import { SHOW_ALL_ID, TopHome } from './home/TopHome'
-import { HOME_SCOPE, homeCardId } from './home/useCoverFocus'
+import { HOME_SCOPE, homeCardId, homeFolderId } from './home/useCoverFocus'
 import { useUiSounds } from '../sound/sound-context'
 import './HomeScreen.css'
 
@@ -85,26 +85,30 @@ export function HomeScreen(): React.JSX.Element {
   // "Em cima" limits to 10 and offers "Mostrar todos os jogos" after them (owner decision).
   const limit = position === 'top' ? TOP_HOME_GAMES_LIMIT : HOME_GAMES_LIMIT
   const limited = covers.limited && !(position === 'top' && homeCovers.showAll)
-  // "Em cima" groups the Switch and PS2 games in folders (D-42); the limit counts the others.
+  // "Em cima" groups the Switch and PS2 games in folders (D-42); the limit counts each folder as
+  // one item, like a game (owner decision).
   const shelf =
     position === 'top' ? topShelf(all, limited ? limit : null, homeCovers.openFolder) : null
-  const counted = shelf ? shelf.loose : all
   // The games on screen, an open folder's included.
   const shown = shelf
     ? shelf.entries.flatMap((entry) => (entry.kind === 'game' ? [entry.game] : []))
     : limited
       ? all.slice(0, limit)
       : all
-  const canShowAll = position === 'top' && limited && counted.length > limit
+  const items = shelf ? shelf.items : all.length
+  const canShowAll = position === 'top' && limited && items > limit
   // Every game showing with the limit on: "Mostrar menos" goes back to 10 (owner decision).
-  const canShowLess =
-    position === 'top' && covers.limited && homeCovers.showAll && counted.length > limit
+  const canShowLess = position === 'top' && covers.limited && homeCovers.showAll && items > limit
   // A on "Mostrar todos os jogos": every game, the setting unchanged, and the focus on the first
-  // game that was left out.
+  // item that was left out, a game or a folder.
   const pendingFocus = useRef<string | null>(null)
   const showAll = (): void => {
-    const next = counted[limit]
-    pendingFocus.current = next ? homeCardId(next) : null
+    const next = shelf?.firstLeftOut
+    pendingFocus.current = !next
+      ? null
+      : next.kind === 'game'
+        ? homeCardId(next.game)
+        : homeFolderId(next.folder.origin)
     homeCovers.setShowAll(true)
   }
   // A on a folder (D-42): it opens with the focus on its first game, closing any other; A on an

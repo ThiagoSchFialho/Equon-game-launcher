@@ -218,8 +218,10 @@ limitações, condições de teste e método de inicialização suportado.
     Com a pasta aberta, o foco não sai dos jogos dela (só desce para o
     painel do jogo); o B fecha a pasta e devolve o foco a ela. Com o mouse,
     clicar na pasta aberta a fecha, e abrir outra pasta fecha a primeira.
-    O limite de jogos na home não conta os
-    jogos das pastas: elas sempre aparecem, com todos os seus jogos. Os
+    Com o limite de jogos na home, cada pasta conta como um item dos 10,
+    como um jogo; os jogos dentro dela não contam, e a pasta aberta mostra
+    todos eles. O "Mostrar todos os jogos" leva o foco ao primeiro item que
+    ficou de fora, jogo ou pasta. Os
     outros jogos (Steam, Jogo Local e origens criadas pelo usuário)
     aparecem como antes.
 -   Marcar como zerado e ocultar/mostrar ficam no menu de opções do

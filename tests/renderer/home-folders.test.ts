@@ -47,11 +47,21 @@ describe('"Em cima" folders (D-42)', () => {
     ])
   })
 
-  it('limits the games of their own only; folders always show', () => {
-    const shelf = topShelf(games, 1, null)
-    expect(names(shelf.entries)).toEqual(['A', '[Nintendo Switch]', '[PlayStation 2]'])
-    // What "Mostrar todos" counts and shows next.
-    expect(shelf.loose.map((g) => g.title)).toEqual(['A', 'B', 'C'])
+  it('counts each folder as one item of the limit, its games not at all', () => {
+    const shelf = topShelf(games, 3, null)
+    expect(names(shelf.entries)).toEqual(['A', '[Nintendo Switch]', 'B'])
+    // What "Mostrar todos" counts and where it takes the focus.
+    expect(shelf.items).toBe(5)
+    expect(shelf.firstLeftOut?.kind).toBe('folder')
+    // An open folder shows all its games, within the same limit.
+    expect(names(topShelf(games, 2, 'yuzu').entries)).toEqual([
+      'A',
+      '[Nintendo Switch aberta]',
+      '> Switch 1',
+      '> Switch 2'
+    ])
+    // With no limit, nothing is left out.
+    expect(topShelf(games, null, null).firstLeftOut).toBeNull()
   })
 
   it('has no folder for an origin without games, and leaves other origins alone', () => {

@@ -33,15 +33,17 @@ export const shelfGames = (games: readonly GameSummary[]): ShelfEntry[] =>
 
 export interface TopShelf {
   entries: ShelfEntry[]
-  /** The games of their own, outside the folders: the ones the limit (D-31) counts. */
-  loose: GameSummary[]
+  /** The shelf's own items before the limit: games of their own and folders, one each. */
+  items: number
+  /** The first item the limit (D-31) left out, where "Mostrar todos" takes the focus; or null. */
+  firstLeftOut: ShelfEntry | null
 }
 
 /**
  * The "Em cima" shelf (D-42): the games of their own, and one folder per grouped origin with any
  * game, in the place of its most recently played game (owner decision), so playing a Switch game
- * brings its folder to the front. An open folder's games follow it. The limit (D-31) counts the
- * games of their own only; folders always show, with all their games.
+ * brings its folder to the front. An open folder's games follow it. The limit (D-31) counts each
+ * folder as one item, like a game; the games inside a folder do not count (owner decision).
  *
  * `games` are the Home's games, the most recently played first (homeGames).
  */
@@ -55,24 +57,31 @@ export function topShelf(
     const inside = games.filter((game) => game.origin === origin)
     if (inside.length > 0) folders.set(origin, { origin, label, games: inside })
   }
-  const loose = games.filter((game) => !folders.has(game.origin))
-  const kept = new Set((limit === null ? loose : loose.slice(0, limit)).map((game) => game.id))
-  const entries: ShelfEntry[] = []
+  const items: ShelfEntry[] = []
   for (const game of games) {
     const folder = folders.get(game.origin)
-    if (!folder) {
-      if (kept.has(game.id)) entries.push({ kind: 'game', game, folder: null })
-      continue
-    }
+    if (!folder) items.push({ kind: 'game', game, folder: null })
     // In the place of its first game, the most recently played.
-    if (folder.games[0] !== game) continue
-    const open = folder.origin === openFolder
-    entries.push({ kind: 'folder', folder, open })
-    if (open) {
-      for (const inside of folder.games) {
-        entries.push({ kind: 'game', game: inside, folder: folder.origin })
-      }
+    else if (folder.games[0] === game) {
+      items.push({ kind: 'folder', folder, open: folder.origin === openFolder })
     }
   }
-  return { entries, loose }
+  const kept = limit === null ? items : items.slice(0, limit)
+  const entries = kept.flatMap((item): ShelfEntry[] =>
+    item.kind === 'folder' && item.open
+      ? [
+          item,
+          ...item.folder.games.map((inside): ShelfEntry => ({
+            kind: 'game',
+            game: inside,
+            folder: item.folder.origin
+          }))
+        ]
+      : [item]
+  )
+  return {
+    entries,
+    items: items.length,
+    firstLeftOut: limit === null ? null : (items[limit] ?? null)
+  }
 }
