@@ -72,7 +72,7 @@ export const t = {
     /** "Em cima"'s panel under the shelf (D-29). */
     /** "Em cima", after the last cover with the limit on (owner decision). */
     showAll: 'Mostrar todos os jogos',
-    /** The same item once every game shows: back to 10 (owner decision). */
+    /** The same item once every game shows: back to the limit (owner decision). */
     showLess: 'Mostrar menos',
     /** "Em cima"'s folders (D-42), by origin key. */
     folders: {
@@ -522,7 +522,7 @@ export const t = {
       coverPosition: 'Posição',
       limitGames: 'Limitar quantidade de jogos na home',
       limitGamesHint:
-        'O Início mostra só os 12 jogos jogados mais recentemente (10 no "Em cima", com "Mostrar todos os jogos" no fim). A Biblioteca continua com todos.',
+        'O Início mostra só os 12 jogos jogados mais recentemente (8 no "Em cima", cada pasta contando como um, com "Mostrar todos os jogos" no fim). A Biblioteca continua com todos.',
       coverPositions: { top: 'Em cima', center: 'Centro', bottom: 'Embaixo' },
       /** After each level: the value recommended for the chosen position (owner decision). */
       recommended: (value: string) => `(padrão ${value})`,

@@ -82,7 +82,7 @@ export function HomeScreen(): React.JSX.Element {
   // "Limitar quantidade de jogos na home" (D-31): the most recently played first, so the limit
   // keeps the latest ones.
   const all = games.status === 'ready' ? homeGames(games.data) : []
-  // "Em cima" limits to 10 and offers "Mostrar todos os jogos" after them (owner decision).
+  // "Em cima" limits to 8 and offers "Mostrar todos os jogos" after them (owner decisions).
   const limit = position === 'top' ? TOP_HOME_GAMES_LIMIT : HOME_GAMES_LIMIT
   const limited = covers.limited && !(position === 'top' && homeCovers.showAll)
   // "Em cima" groups the Switch and PS2 games in folders (D-42); the limit counts each folder as
@@ -97,7 +97,7 @@ export function HomeScreen(): React.JSX.Element {
       : all
   const items = shelf ? shelf.items : all.length
   const canShowAll = position === 'top' && limited && items > limit
-  // Every game showing with the limit on: "Mostrar menos" goes back to 10 (owner decision).
+  // Every game showing with the limit on: "Mostrar menos" goes back to 8 (owner decisions).
   const canShowLess = position === 'top' && covers.limited && homeCovers.showAll && items > limit
   // A on "Mostrar todos os jogos": every game, the setting unchanged, and the focus on the first
   // item that was left out, a game or a folder.
@@ -122,7 +122,7 @@ export function HomeScreen(): React.JSX.Element {
     pendingFocus.current = first ? homeCardId(first) : null
     homeCovers.setOpenFolder(folder.origin)
   }
-  // "Mostrar menos": back to 10, the focus on "Mostrar todos", which takes its place.
+  // "Mostrar menos": back to 8, the focus on "Mostrar todos", which takes its place.
   const showLess = (): void => {
     pendingFocus.current = SHOW_ALL_ID
     homeCovers.setShowAll(false)

@@ -431,7 +431,7 @@ describe('"Limitar quantidade de jogos na home" (D-31)', () => {
     expect(cards()).not.toContain('Jogo 02')
   })
 
-  it('"Em cima": 10 games, then "Mostrar todos os jogos", which shows them all', async () => {
+  it('"Em cima": 8 games, then "Mostrar todos os jogos", which shows them all', async () => {
     const setHomeCovers = vi.fn<EquonApi['settings']['setHomeCovers']>()
     installFakeApi(many, {
       settings: {
@@ -445,7 +445,7 @@ describe('"Limitar quantidade de jogos na home" (D-31)', () => {
       Array.from(
         document.querySelectorAll('.home-shelf .game-card:not(.home-shelf__shortcut)')
       ).map((card) => card.getAttribute('aria-label') ?? '')
-    await waitFor(() => expect(shelfCards()).toHaveLength(10))
+    await waitFor(() => expect(shelfCards()).toHaveLength(8))
     const showAll = screen.getByRole('button', { name: 'Mostrar todos os jogos' })
     // Styled like the Settings shortcut, after the last game.
     expect(showAll.className).toContain('home-shelf__shortcut')
@@ -461,22 +461,22 @@ describe('"Limitar quantidade de jogos na home" (D-31)', () => {
     await waitFor(() => expect(shelfCards()).toHaveLength(14))
     moves.push(...observer.takeRecords())
     observer.disconnect()
-    // The 11th game appears where "Mostrar todos" was, already focused: it never moves, so the
+    // The 9th game appears where "Mostrar todos" was, already focused: it never moves, so the
     // focus does not slide over from past the last game (owner's report).
-    const eleventh = screen.getByRole('button', { name: 'Jogo 04' }).closest('.home-shelf__slot')
-    expect(moves.filter((move) => move.target === eleventh)).toEqual([])
-    expect(eleventh?.getAttribute('data-current')).toBe('true')
+    const ninth = screen.getByRole('button', { name: 'Jogo 06' }).closest('.home-shelf__slot')
+    expect(moves.filter((move) => move.target === ninth)).toEqual([])
+    expect(ninth?.getAttribute('data-current')).toBe('true')
     expect(screen.queryByRole('button', { name: 'Mostrar todos os jogos' })).toBeNull()
     // The focus goes to the first game that was left out; the setting is unchanged.
     await waitFor(() =>
       expect(document.querySelector('[data-focused="true"]')?.getAttribute('aria-label')).toBe(
-        'Jogo 04'
+        'Jogo 06'
       )
     )
     expect(setHomeCovers).not.toHaveBeenCalled()
   })
 
-  it('"Mostrar menos" goes back to 10, with the focus on "Mostrar todos"', async () => {
+  it('"Mostrar menos" goes back to 8, with the focus on "Mostrar todos"', async () => {
     installFakeApi(many, {
       settings: {
         get: async () =>
@@ -501,7 +501,7 @@ describe('"Limitar quantidade de jogos na home" (D-31)', () => {
       observer.disconnect()
       return records
     }
-    await waitFor(() => expect(covers()).toBe(10))
+    await waitFor(() => expect(covers()).toBe(8))
     act(() => screen.getByRole('button', { name: 'Mostrar todos os jogos' }).click())
     await waitFor(() => expect(covers()).toBe(14))
 
@@ -515,19 +515,19 @@ describe('"Limitar quantidade de jogos na home" (D-31)', () => {
     })
     expect(focusedName()).toBe('Mostrar menos')
     expect(movesOf(slot, () => less.click())).toEqual([])
-    await waitFor(() => expect(covers()).toBe(10))
+    await waitFor(() => expect(covers()).toBe(8))
     // The same place, now "Mostrar todos", focused: nothing slid over to it.
     expect(focusedName()).toBe('Mostrar todos os jogos')
     expect(slot?.getAttribute('data-current')).toBe('true')
 
-    // And open again: the 11th game appears in its place, never moving.
+    // And open again: the 9th game appears in its place, never moving.
     act(() => screen.getByRole('button', { name: 'Mostrar todos os jogos' }).click())
     await waitFor(() => expect(covers()).toBe(14))
-    expect(focusedName()).toBe('Jogo 04')
+    expect(focusedName()).toBe('Jogo 06')
   })
 
-  it('"Em cima" with 10 games or fewer has no "Mostrar todos os jogos"', async () => {
-    installFakeApi(many.slice(0, 10), {
+  it('"Em cima" with 8 games or fewer has no "Mostrar todos os jogos"', async () => {
+    installFakeApi(many.slice(0, 8), {
       settings: {
         get: async () =>
           settingsInfo({ homeCovers: { size: 74, gap: 35, position: 'top', limited: true } })

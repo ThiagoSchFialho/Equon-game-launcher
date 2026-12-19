@@ -177,7 +177,7 @@ describe('"Em cima" folders (D-42)', () => {
     expect(shelf()).toEqual(['Tidebound', 'Ilha Perdida', 'Corrida', 'Floresta', 'Samurai'])
   })
 
-  it('with the limit on, a folder is one of the 10 items (owner decision)', async () => {
+  it('with the limit on, a folder is one of the 8 items (owner decision)', async () => {
     const played = (day: number): string => `2026-11-${String(day).padStart(2, '0')}T10:00:00Z`
     // Ten games of their own and two Switch games, the newest of which is the 6th most recent.
     const many = [
@@ -195,7 +195,7 @@ describe('"Em cima" folders (D-42)', () => {
     })
     render(<App />)
     await waitFor(() => expect(focused()).toBe('Jogo 1'))
-    // Eleven items: the folder takes the 6th place, so the 10th game is left out.
+    // Eleven items: the folder takes the 6th place, so only 7 games of their own fit.
     expect(shelf()).toEqual([
       'Jogo 1',
       'Jogo 2',
@@ -204,12 +204,10 @@ describe('"Em cima" folders (D-42)', () => {
       'Jogo 5',
       'Nintendo Switch',
       'Jogo 6',
-      'Jogo 7',
-      'Jogo 8',
-      'Jogo 9'
+      'Jogo 7'
     ])
     act(() => screen.getByRole('button', { name: 'Mostrar todos os jogos' }).click())
-    await waitFor(() => expect(focused()).toBe('Jogo 10'))
+    await waitFor(() => expect(focused()).toBe('Jogo 8'))
     expect(shelf()).toHaveLength(11)
   })
 })

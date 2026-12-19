@@ -181,12 +181,12 @@ limitações, condições de teste e método de inicialização suportado.
 -   Início: todos os jogos instalados e não ocultos, pela última sessão,
     do mais recente para o mais antigo. Com "Limitar quantidade de jogos
     na home" (Configurações › Aparência, D-31), só os 12 mais recentes;
-    sem a opção, não há limite. No "Em cima", o limite é de 10, e a
+    sem a opção, não há limite. No "Em cima", o limite é de 8, e a
     fileira termina com "Mostrar todos os jogos", no mesmo estilo do
     atalho de Configurações: o A mostra todos os jogos instalados, sem
     mudar a configuração, até fechar o Equon ou mudar o limite de novo.
     Com todos à mostra, a fileira termina com "Mostrar menos", que volta
-    aos 10 com o foco em "Mostrar todos os jogos".
+    aos 8 com o foco em "Mostrar todos os jogos".
     Um jogo iniciado pelo botão Jogar ou por uma capa do Início vai para
     o começo da lista 5 s depois de abrir, com o foco nele, sem esperar a
     sessão terminar (decisão do dono do projeto). Só a tela muda: o banco
@@ -218,7 +218,7 @@ limitações, condições de teste e método de inicialização suportado.
     Com a pasta aberta, o foco não sai dos jogos dela (só desce para o
     painel do jogo); o B fecha a pasta e devolve o foco a ela. Com o mouse,
     clicar na pasta aberta a fecha, e abrir outra pasta fecha a primeira.
-    Com o limite de jogos na home, cada pasta conta como um item dos 10,
+    Com o limite de jogos na home, cada pasta conta como um item dos 8,
     como um jogo; os jogos dentro dela não contam, e a pasta aberta mostra
     todos eles. O "Mostrar todos os jogos" leva o foco ao primeiro item que
     ficou de fora, jogo ou pasta. Os
