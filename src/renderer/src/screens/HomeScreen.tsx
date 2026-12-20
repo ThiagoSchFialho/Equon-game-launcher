@@ -226,14 +226,7 @@ export function HomeScreen(): React.JSX.Element {
         <main className="screen__main">{content}</main>
         <Footer hints={menuGame ? MENU_HINTS : hints(directLaunch)} />
       </div>
-      {menuGame && (
-        <GameOptionsLayer
-          game={menuGame}
-          // A starts the game, so its page is offered here (D-28).
-          onOpenPage={directLaunch ? () => navigation.openGame(menuGame.id) : undefined}
-          onClose={() => setMenuGame(null)}
-        />
-      )}
+      {menuGame && <GameOptionsLayer game={menuGame} onClose={() => setMenuGame(null)} />}
     </FocusScope>
   )
 }

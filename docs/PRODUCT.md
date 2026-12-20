@@ -198,8 +198,7 @@ limitações, condições de teste e método de inicialização suportado.
 -   Com "Ignorar tela do jogo na home" (Configurações › Sistema, D-28), o
     A numa capa do Início inicia o jogo em vez de abrir a página dele; se
     o jogo não abrir, a página abre e explica o motivo. O X numa capa
-    (ou, no "Em cima", nas conquistas do painel) abre a página do jogo, e o rodapé mostra "X Detalhes". O menu de opções
-    da capa oferece "Ver página do jogo". A Biblioteca não muda.
+    (ou, no "Em cima", nas conquistas do painel) abre a página do jogo, e o rodapé mostra "X Detalhes". A Biblioteca não muda.
 -   Na posição "Em cima" das capas (D-29), um painel abaixo delas mostra
     o jogo em foco: logo, tempo de jogo e as 4
     últimas conquistas obtidas, navegáveis com o
@@ -225,7 +224,9 @@ limitações, condições de teste e método de inicialização suportado.
     outros jogos (Steam, Jogo Local e origens criadas pelo usuário)
     aparecem como antes.
 -   Marcar como zerado e ocultar/mostrar ficam no menu de opções do
-    jogo, para qualquer origem.
+    jogo, para qualquer origem. O menu não tem "Conquistas", "Ver
+    página do jogo" nem "Fechar", em nenhuma tela: fecha com B ou com um
+    clique fora dele (decisão do dono do projeto, 2026-12-20).
 -   Arquitetura preparada para filtros adicionais sem reconstruir a
     tela.
 

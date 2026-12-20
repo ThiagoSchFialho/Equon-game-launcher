@@ -139,19 +139,15 @@ export const t = {
     'start-failed': 'Não foi possível iniciar o jogo. Verifique o executável e os argumentos.'
   } as Record<string, string>,
   menu: {
-    achievements: 'Conquistas',
     markBeaten: 'Marcar como zerado',
     unmarkBeaten: 'Desmarcar como zerado',
     hide: 'Ocultar jogo',
     unhide: 'Mostrar jogo',
     flagFailed: 'Não foi possível salvar a alteração.',
     edit: 'Editar jogo',
-    /** Home, with "Ignorar tela do jogo na home" on (D-28). */
-    openGamePage: 'Ver página do jogo',
     editArtwork: 'Editar artes',
     uninstall: 'Desinstalar',
     remove: 'Remover jogo',
-    close: 'Fechar',
     soon: 'Em breve'
   },
   remove: {

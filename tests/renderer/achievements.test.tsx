@@ -351,16 +351,4 @@ describe('game achievements', () => {
     ).toBeTruthy()
     expect(screen.getByText('Primeira')).toBeTruthy()
   })
-
-  it('opens from the game options menu', async () => {
-    const game = vi.fn<EquonApi['achievements']['game']>(async () => details({ id: 1, title: 'A' }))
-    installFakeApi([summary(1, 'A')], { achievements: { game } })
-    render(<App />)
-    await screen.findByText('12h 22m')
-    press('m')
-    const item = await screen.findByText('Conquistas', { selector: '.choice__label' })
-    act(() => (item.closest('button') as HTMLElement).click())
-    await waitFor(() => expect(game).toHaveBeenCalledWith(1))
-    expect(await screen.findByText('Conquistas obtidas')).toBeTruthy()
-  })
 })

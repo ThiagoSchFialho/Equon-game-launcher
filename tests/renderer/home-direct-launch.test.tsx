@@ -86,7 +86,7 @@ describe('"Ignorar tela do jogo na home" (D-28)', () => {
     expect(launch).toHaveBeenCalledOnce()
   })
 
-  it('on: the options menu offers the game page, first', async () => {
+  it('on: the options menu has no game page item either, since X opens it (owner decision)', async () => {
     installFakeApi([summary(1, 'Tidebound')], {
       settings: { get: async () => settingsInfo({ homeDirectLaunch: true }) }
     })
@@ -95,9 +95,8 @@ describe('"Ignorar tela do jogo na home" (D-28)', () => {
     await waitFor(() => expect(footer()).toContain('Jogar'))
     press('m')
     await screen.findByRole('dialog', { name: 'Tidebound' })
-    expect(document.querySelector('.choice__label')?.textContent).toBe('Ver página do jogo')
-    await clickText('Ver página do jogo')
-    await waitFor(() => expect(onGamePage()).toBe(true))
+    expect(document.querySelector('.choice__label')?.textContent).toBe('Marcar como zerado')
+    expect(screen.queryByText('Ver página do jogo')).toBeNull()
   })
 
   it('off: the options menu has no game page item', async () => {

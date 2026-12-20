@@ -5,6 +5,8 @@ import { ChoiceDialog, type ChoiceItem } from './Dialog'
 /**
  * Game options dialog (mockups "menu open"). Edit and remove are offered for non-Steam games,
  * and uninstall for installed Steam games, which Steam itself carries out and confirms (D-23).
+ * No "Conquistas", "Ver página do jogo" or "Fechar": B or a click outside closes it (owner
+ * decision, 2026-12-20).
  */
 export function OptionsMenu({
   title,
@@ -12,8 +14,6 @@ export function OptionsMenu({
   hidden,
   onFlags,
   onClose,
-  onOpenPage,
-  onAchievements,
   onEdit,
   onEditArtwork,
   onRemove,
@@ -26,9 +26,6 @@ export function OptionsMenu({
   /** Saves a manual flag (every origin). */
   onFlags: (flags: GameFlagsInput) => void
   onClose: () => void
-  /** First, when given: the game's page (Home with "Ignorar tela do jogo na home", D-28). */
-  onOpenPage?: () => void
-  onAchievements: () => void
   onEdit?: () => void
   onEditArtwork?: () => void
   onRemove?: () => void
@@ -37,8 +34,6 @@ export function OptionsMenu({
   message?: string | null
 }): React.JSX.Element {
   const items: ChoiceItem[] = [
-    ...(onOpenPage ? [{ id: 'open-page', label: t.menu.openGamePage, onConfirm: onOpenPage }] : []),
-    { id: 'achievements', label: t.menu.achievements, onConfirm: onAchievements },
     {
       id: 'beaten',
       label: beated ? t.menu.unmarkBeaten : t.menu.markBeaten,
@@ -53,7 +48,6 @@ export function OptionsMenu({
     ...(onEditArtwork
       ? [{ id: 'edit-artwork', label: t.menu.editArtwork, onConfirm: onEditArtwork }]
       : []),
-    { id: 'close', label: t.menu.close, onConfirm: onClose },
     ...(onRemove
       ? [
           {

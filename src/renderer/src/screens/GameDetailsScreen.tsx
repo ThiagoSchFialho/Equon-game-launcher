@@ -364,7 +364,6 @@ export function GameDetailsScreen({ id, from }: { id: number; from: Section }): 
               ? uninstall
               : undefined
           }
-          onAchievements={() => navigation.openGameAchievements(id)}
           onEdit={details.data.editable ? () => navigation.openGameForm(id) : undefined}
           onEditArtwork={() => navigation.openGameArtwork(id)}
           onRemove={!running ? () => setOverlay('remove') : undefined}

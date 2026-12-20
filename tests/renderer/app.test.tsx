@@ -60,6 +60,37 @@ describe('App navigation', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('has no Conquistas, Ver página do jogo or Fechar on any screen (owner decision)', async () => {
+    const labels = (): (string | null)[] =>
+      [...document.querySelectorAll('.choice__label')].map((label) => label.textContent)
+    const removed = ['Conquistas', 'Ver página do jogo', 'Fechar']
+    render(<App />)
+    await screen.findByText('12h 22m')
+    // Home.
+    press('m')
+    await screen.findByRole('dialog', { name: 'Tidebound' })
+    expect(labels()[0]).toBe('Marcar como zerado')
+    for (const label of removed) expect(labels()).not.toContain(label)
+    press('Escape')
+    // The game page.
+    press('Enter')
+    await screen.findByText('Sobre o jogo')
+    press('m')
+    await screen.findByRole('dialog', { name: 'Tidebound' })
+    expect(labels()[0]).toBe('Marcar como zerado')
+    for (const label of removed) expect(labels()).not.toContain(label)
+    press('Escape')
+    press('Escape')
+    await screen.findByText('12h 22m')
+    // Library.
+    press('e')
+    await screen.findByText('2 jogos')
+    press('m')
+    await screen.findByRole('dialog')
+    expect(labels()[0]).toBe('Marcar como zerado')
+    for (const label of removed) expect(labels()).not.toContain(label)
+  })
+
   it('shows an error state with a working retry', async () => {
     const list = vi.fn<EquonApi['games']['list']>()
     list.mockRejectedValueOnce(new Error('boom')).mockResolvedValue(games)

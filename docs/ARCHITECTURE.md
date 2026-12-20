@@ -509,7 +509,7 @@ Whether to offer a manual "refresh metadata" action for a single game is not dec
 
 **Starting.** It is the same `games:launch` as the page's Jogar, so everything Jogar does holds: the launch image (D-22), the running check and the session. One launch at a time: another A while one is on its way does nothing. If the game cannot start (a missing executable, an emulator not configured, the game already running), the Home screen has nowhere to say why, so the game's page opens, and it explains the reason as it always does.
 
-**The page.** With the option on, the Home options menu (menu button) starts with "Ver página do jogo", the only way to the page from Home; with it off, the item is not there.
+**The page.** X opens it, as above. The Home options menu (menu button) first had "Ver página do jogo" with the option on; the owner took it out, with "Conquistas" and "Fechar", from the options menu of every screen (2026-12-20): B or a click outside closes the menu, and a game's achievements open from the Achievements screen or the "Em cima" panel.
 
 **Where it lives.** One `USERS` column, `home_direct_launch` (`INTEGER` 0/1 with a `CHECK`, default 0, migration 0021), read once at start (`data/home-launch.ts`) and updated by Settings when it changes. `HomeScreen` decides what A does and hands it to both cover layouts.
 
@@ -1058,6 +1058,7 @@ A change is ready when it meets its acceptance criteria, respects layer boundari
 | 2026-12-16 | 0.80 | D-42: folders for the Switch and PS2 games on the "Em cima" Home (§3.41). |
 | 2026-12-16 | 0.81 | D-42: with the Home limit on, each folder counts as one of the 10 items (§3.41). |
 | 2026-12-19 | 0.82 | D-31/D-42: the "Em cima" limit goes from 10 to 8 items (§3.30, §3.41). |
+| 2026-12-20 | 0.83 | The game options menu loses "Conquistas", "Ver página do jogo" (D-28) and "Fechar", on every screen (§3.27). |
 | 2026-11-04 | 0.21 | Emulators move from a Library button and screen to a Settings tab. |
 | 2026-11-04 | 0.20 | Fullscreen presentation fix: `disable-direct-composition` at startup (§12). |
 | 2026-11-04 | 0.19 | Phase 6c: artwork queue (Steam `header_image` and `background_raw`, best-voted SteamGridDB covers and logo), image host allowlist, WebP header check, SteamGridDB search for manual games, duplicate review in Settings. |
