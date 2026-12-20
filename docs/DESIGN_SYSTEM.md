@@ -261,14 +261,13 @@ depois que o foco para por 150 ms.
     três com "Ligado" ou "Desligado"), em quadrinhos de vidro fosco como
     os das conquistas. Para baixo no atalho entra na fileira, A muda a
     opção na hora, para cima ou B volta ao atalho. Também só no "Em cima"
-    (D-42), os jogos de Nintendo Switch (origem `yuzu`) e de PlayStation 2
-    (origem `ps2`) ficam em pastas, cada uma no lugar do seu jogo jogado
-    mais recentemente. A pasta tem o tamanho, o foco e as transformações
+    (D-42, D-43), os jogos que o usuário pôs em pastas ficam nelas, cada
+    pasta no lugar do seu jogo jogado mais recentemente. A pasta tem o tamanho, o foco e as transformações
     de uma capa, com um mosaico 2×2 das capas quadradas dos seus 4 jogos
     mais recentes sobre o mesmo quadrado escuro meio transparente do
     atalho, que aparece como uma linha fina entre elas; numa pasta com
     menos de quatro jogos, as casas que sobram ficam escuras. Em foco, o
-    nome mostra "Nintendo Switch" ou "PlayStation 2", o fundo é a arte do
+    nome mostra o nome da pasta, o fundo é a arte do
     jogo mais recente dela e não há painel. A abre a pasta: os jogos dela
     aparecem logo depois, como capas normais, mas 20 px (`--space-5`) mais
     baixos e surgindo aos poucos, e as capas seguintes andam para o lado.
@@ -280,7 +279,10 @@ depois que o foco para por 150 ms.
     foco não sai dos jogos dela: esquerda no primeiro, direita no último e
     para cima não fazem nada; para baixo continua entrando no painel do
     jogo. O B num jogo da pasta fecha a pasta com o foco nela (decisões do
-    dono do projeto, 2026-12-16). Só no "Em cima" (D-29),
+    dono do projeto, 2026-12-16). Depois de "Adicionar à pasta" ou
+    "Remover da pasta" (D-43, só no menu de uma capa do Início), o foco
+    vai para onde o jogo ficou: a capa dele, se aparece, ou a pasta dele;
+    tirar ou mover o jogo da pasta aberta fecha a pasta. Só no "Em cima" (D-29),
     abaixo da prateleira e alinhado com a capa em foco, um painel do jogo
     em foco: o logo, inteiro e centralizado sempre no mesmo ponto, com
     sombra (sem o brilho escuro por trás, decisão do dono do projeto)

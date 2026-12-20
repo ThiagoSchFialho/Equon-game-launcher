@@ -208,10 +208,9 @@ limitações, condições de teste e método de inicialização suportado.
     as "Configurações rápidas" (D-33): atualizar a biblioteca, tela cheia,
     ignorar a tela do jogo na home e limitar os jogos na home, alteradas
     ali na hora.
--   Também só no "Em cima" (D-42), os jogos de Nintendo Switch e de
-    PlayStation 2 ficam em duas pastas, "Nintendo Switch" e "PlayStation
-    2", desenhadas como capas com um mosaico das capas dos jogos delas,
-    cada uma no lugar do seu jogo jogado mais recentemente. O A abre a
+-   Também só no "Em cima" (D-42, D-43), os jogos que o usuário pôs em
+    pastas ficam nelas, desenhadas como capas com um mosaico das capas dos
+    jogos delas, cada uma no lugar do seu jogo jogado mais recentemente. O A abre a
     pasta e leva o foco ao primeiro jogo dela; os jogos aparecem logo
     depois da pasta, 20 px mais baixos, com uma linha fina por cima deles.
     Com a pasta aberta, o foco não sai dos jogos dela (só desce para o
@@ -220,9 +219,23 @@ limitações, condições de teste e método de inicialização suportado.
     Com o limite de jogos na home, cada pasta conta como um item dos 8,
     como um jogo; os jogos dentro dela não contam, e a pasta aberta mostra
     todos eles. O "Mostrar todos os jogos" leva o foco ao primeiro item que
-    ficou de fora, jogo ou pasta. Os
-    outros jogos (Steam, Jogo Local e origens criadas pelo usuário)
-    aparecem como antes.
+    ficou de fora, jogo ou pasta. Os jogos fora de pastas aparecem como
+    antes, de qualquer origem.
+-   Pastas do Início (D-43, decisões do dono do projeto, 2026-12-20): só o
+    menu de opções aberto de uma capa do Início tem "Adicionar à pasta"
+    (depois de "Ocultar jogo") e, para um jogo que está numa pasta,
+    "Remover da pasta"; o menu da Biblioteca e o da página do jogo não
+    têm essas opções. "Adicionar à pasta" abre uma lista com "Criar nova
+    pasta" (teclado na tela; o jogo já entra na pasta nova) e as outras
+    pastas, em ordem alfabética. Um jogo fica em uma pasta só: escolher
+    outra pasta, ou criar uma, move o jogo. "Remover da pasta" tira o jogo
+    na hora. A pasta que perde o último jogo é apagada sozinha, inclusive
+    quando o jogo vai para outra pasta ou é removido do Equon. Nomes de 1 a 40 caracteres, sem repetir
+    (maiúsculas e minúsculas contam como iguais). As pastas só aparecem
+    no "Em cima"; no "Centro", no "Embaixo" e na Biblioteca os jogos
+    continuam soltos. As antigas pastas "Nintendo Switch" e "PlayStation
+    2" viraram pastas comuns, com os jogos que tinham; não existem mais
+    pastas automáticas.
 -   Marcar como zerado e ocultar/mostrar ficam no menu de opções do
     jogo, para qualquer origem. O menu não tem "Conquistas", "Ver
     página do jogo" nem "Fechar", em nenhuma tela: fecha com B ou com um

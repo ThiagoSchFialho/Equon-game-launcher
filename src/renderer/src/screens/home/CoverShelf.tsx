@@ -111,7 +111,7 @@ export function CoverShelf({
   const end = entries.length
   // The open folder's games, one after the other: the line over them spans these (D-42).
   const inFolder = entries.flatMap((entry, i) =>
-    entry.kind === 'game' && entry.folder !== null ? [{ i, origin: entry.folder }] : []
+    entry.kind === 'game' && entry.folder !== null ? [{ i, folder: entry.folder }] : []
   )
   const folderFirst = inFolder[0]
   const folderLast = inFolder.at(-1)
@@ -149,7 +149,7 @@ export function CoverShelf({
         )}
         {entries.map((entry, i) => (
           <div
-            key={entry.kind === 'game' ? `game:${entry.game.id}` : `folder:${entry.folder.origin}`}
+            key={entry.kind === 'game' ? `game:${entry.game.id}` : `folder:${entry.folder.id}`}
             className="home-shelf__slot"
             data-current={i === focus.index}
             // An open folder's games sit lower than the other covers (owner decision, D-42).
@@ -194,7 +194,7 @@ export function CoverShelf({
         {folderFirst && folderLast && (
           <div
             // A new one for another folder, so it fades in again.
-            key={`folder-line:${folderFirst.origin}`}
+            key={`folder-line:${folderFirst.folder}`}
             className="home-shelf__folder-line"
             aria-hidden="true"
             style={
@@ -236,7 +236,7 @@ export function CoverShelf({
           {focusedGame
             ? focusedGame.title
             : focusedFolder
-              ? focusedFolder.label
+              ? focusedFolder.name
               : focus.infoIndex === end
                 ? trailing?.label
                 : leading?.label}
@@ -289,7 +289,7 @@ function ShelfShortcut({
 }
 
 /**
- * A folder of "Em cima" (D-42), drawn as a cover: a 2×2 mosaic of the square covers of its most
+ * A folder of "Em cima" (D-42, D-43), drawn as a cover: a 2×2 mosaic of the square covers of its most
  * recently played games (owner decision), the cells left dark when it has fewer than four.
  */
 function ShelfFolder({
@@ -307,16 +307,13 @@ function ShelfFolder({
   onFocus: () => void
   swallowDown: boolean
 }): React.JSX.Element {
-  const { setElement, focused, mouse } = useFocusable<HTMLButtonElement>(
-    homeFolderId(folder.origin),
-    {
-      autoFocus,
-      onConfirm,
-      onFocus,
-      onDirection: swallowDown ? (direction) => direction === 'down' : undefined,
-      scroll: 'none'
-    }
-  )
+  const { setElement, focused, mouse } = useFocusable<HTMLButtonElement>(homeFolderId(folder.id), {
+    autoFocus,
+    onConfirm,
+    onFocus,
+    onDirection: swallowDown ? (direction) => direction === 'down' : undefined,
+    scroll: 'none'
+  })
   const shown = folder.games.slice(0, MOSAIC_CELLS)
   return (
     <button
@@ -324,7 +321,7 @@ function ShelfFolder({
       className="game-card home-shelf__folder"
       data-focused={focused}
       data-open={open}
-      aria-label={folder.label}
+      aria-label={folder.name}
       aria-description={t.home.folderGames(folder.games.length)}
       aria-expanded={open}
       tabIndex={-1}

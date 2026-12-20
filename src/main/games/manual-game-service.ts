@@ -16,6 +16,7 @@ import {
   type GameFlags,
   type GameRepository,
   type GameRunner,
+  type HomeFolderRepository,
   type LaunchConfigRepository,
   type OriginRepository,
   type SteamIgnoredRepository,
@@ -37,6 +38,7 @@ import { matchesPickKind } from '../../infrastructure/filesystem/file-browser'
 import type {
   AppError,
   EmulatorInfo,
+  HomeFolderInfo,
   IgnoredSteamGameInfo,
   ManualGameForm,
   OriginInfo,
@@ -50,6 +52,8 @@ export interface ManualGameServiceDeps {
   configs: LaunchConfigRepository
   origins: OriginRepository
   emulators: EmulatorRepository
+  /** The user's Home folders (D-43). */
+  homeFolders: HomeFolderRepository
   uow: UnitOfWork
   inspector: FileInspector
   runner: GameRunner
@@ -111,6 +115,12 @@ export interface ManualGameService {
   createOrigin(name: string): Promise<Result<OriginInfo>>
   renameOrigin(key: string, name: string): Promise<Result<OriginInfo>>
   removeOrigin(key: string): Promise<Result<null>>
+  /** A new Home folder with this game in it, out of its old one (D-43). */
+  createHomeFolder(name: string, gameId: number): Promise<Result<HomeFolderInfo>>
+  /** Out of the folder it was in: a game is in one at most. */
+  moveToHomeFolder(folderId: number, gameId: number): Promise<Result<null>>
+  /** The last game out deletes the folder. */
+  removeFromHomeFolder(gameId: number): Promise<Result<null>>
   listEmulators(): EmulatorInfo[]
   setEmulator(key: string, executablePath: string): Promise<Result<EmulatorInfo>>
   removeEmulator(key: string): Promise<Result<null>>
@@ -214,6 +224,19 @@ export function createManualGameService(deps: ManualGameServiceDeps): ManualGame
     removeOrigin: (key: string): Promise<Result<null>> =>
       asResult(() => {
         deps.origins.delete(key)
+        return null
+      }),
+
+    createHomeFolder: (name: string, gameId: number) =>
+      asResult(() => ({ ...deps.homeFolders.create(name, gameId) })),
+    moveToHomeFolder: (folderId: number, gameId: number): Promise<Result<null>> =>
+      asResult(() => {
+        deps.homeFolders.moveGame(folderId, gameId)
+        return null
+      }),
+    removeFromHomeFolder: (gameId: number): Promise<Result<null>> =>
+      asResult(() => {
+        deps.homeFolders.removeGame(gameId)
         return null
       }),
 

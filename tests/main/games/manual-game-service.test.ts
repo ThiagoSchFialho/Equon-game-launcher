@@ -10,6 +10,7 @@ import {
   createEmulatorRepository,
   createGameRepository,
   createGenreRepository,
+  createHomeFolderRepository,
   createLaunchConfigRepository,
   createOriginRepository,
   createSteamIgnoredRepository,
@@ -61,6 +62,7 @@ beforeEach(() => {
     configs: createLaunchConfigRepository(db),
     origins: createOriginRepository(db),
     emulators: createEmulatorRepository(db),
+    homeFolders: createHomeFolderRepository(db),
     uow: createUnitOfWork(db),
     inspector: createFileInspector(),
     runner,
@@ -262,6 +264,36 @@ describe('manual game service', () => {
       error: { code: 'builtin-origin' }
     })
     expect(await service.removeOrigin('nintendo-64')).toEqual({ ok: true, data: null })
+  })
+
+  it('manages Home folders (D-43), with codes the screen explains', async () => {
+    const game = await service.create(form({ title: 'Celeste' }))
+    if (!game.ok) throw new Error('create failed')
+    const created = await service.createHomeFolder('  Indie ', game.data.id)
+    expect(created).toEqual({ ok: true, data: { id: expect.any(Number), name: 'Indie' } })
+    if (!created.ok) return
+    expect(await service.createHomeFolder('INDIE', game.data.id)).toEqual({
+      ok: false,
+      error: { code: 'duplicate-name', field: 'name' }
+    })
+    expect(await service.createHomeFolder('  ', game.data.id)).toEqual({
+      ok: false,
+      error: { code: 'invalid-name', field: 'name' }
+    })
+    expect(await service.moveToHomeFolder(created.data.id, 999)).toEqual({
+      ok: false,
+      error: { code: 'not-found' }
+    })
+    expect(await service.moveToHomeFolder(created.data.id, game.data.id)).toEqual({
+      ok: true,
+      data: null
+    })
+    expect(await service.removeFromHomeFolder(game.data.id)).toEqual({ ok: true, data: null })
+    // It was the last game: the folder is gone.
+    expect(await service.moveToHomeFolder(created.data.id, game.data.id)).toEqual({
+      ok: false,
+      error: { code: 'not-found' }
+    })
   })
 
   it('configures the Yuzu executable', async () => {

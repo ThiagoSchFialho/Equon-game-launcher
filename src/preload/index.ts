@@ -50,6 +50,12 @@ const api: EquonApi = {
       return () => ipcRenderer.removeListener(IpcEvent.launchCoverChanged, handler)
     }
   },
+  homeFolders: {
+    create: (name, gameId) => ipcRenderer.invoke(IpcChannel.homeFoldersCreate, name, gameId),
+    moveGame: (folderId, gameId) =>
+      ipcRenderer.invoke(IpcChannel.homeFoldersMoveGame, folderId, gameId),
+    removeGame: (gameId) => ipcRenderer.invoke(IpcChannel.homeFoldersRemoveGame, gameId)
+  },
   origins: {
     list: () => ipcRenderer.invoke(IpcChannel.originsList),
     create: (name) => ipcRenderer.invoke(IpcChannel.originsCreate, name),

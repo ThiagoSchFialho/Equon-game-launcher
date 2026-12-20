@@ -64,11 +64,11 @@ export interface HomeCoversState {
   showAll: boolean
   setShowAll(showAll: boolean): void
   /**
-   * The "Em cima" folder that is open (D-42), by origin key; null with none. Kept while the
+   * The "Em cima" folder that is open (D-42, D-43), by id; null with none. Kept while the
    * launcher is open, so a game page and back finds it as it was.
    */
-  openFolder: string | null
-  setOpenFolder(origin: string | null): void
+  openFolder: number | null
+  setOpenFolder(folderId: number | null): void
 }
 
 export const HomeCoversContext = createContext<HomeCoversState>({

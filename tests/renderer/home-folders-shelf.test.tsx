@@ -43,13 +43,16 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// The user's folders (D-43), as the migration made them of the Switch and PS2 games.
+const switchFolder = { id: 1, name: 'Nintendo Switch' }
+const ps2Folder = { id: 2, name: 'PlayStation 2' }
 // The newest first on the Home: a higher id was played more recently (fake-api's summary).
 const games = [
   summary(9, 'Tidebound', { origin: 'steam' }),
-  summary(8, 'Ilha Perdida', { origin: 'yuzu' }),
+  summary(8, 'Ilha Perdida', { origin: 'yuzu', folder: switchFolder }),
   summary(7, 'Corrida', { origin: 'manual' }),
-  summary(6, 'Floresta', { origin: 'yuzu' }),
-  summary(5, 'Samurai', { origin: 'ps2' })
+  summary(6, 'Floresta', { origin: 'yuzu', folder: switchFolder }),
+  summary(5, 'Samurai', { origin: 'ps2', folder: ps2Folder })
 ]
 
 const openHome = async (position: HomeCoverSettings['position'] = 'top'): Promise<void> => {
@@ -69,8 +72,8 @@ const openSwitch = (): void => {
   press('Enter')
 }
 
-describe('"Em cima" folders (D-42)', () => {
-  it('shows a folder instead of the Switch and PS2 games, as a mosaic of their covers', async () => {
+describe('"Em cima" folders (D-42, D-43)', () => {
+  it('shows a folder instead of its games, as a mosaic of their covers', async () => {
     await openHome()
     expect(shelf()).toEqual(['Tidebound', 'Nintendo Switch', 'Corrida', 'PlayStation 2'])
     const folder = screen.getByRole('button', { name: 'Nintendo Switch' })
@@ -184,8 +187,8 @@ describe('"Em cima" folders (D-42)', () => {
       ...[20, 19, 18, 17, 16, 14, 13, 12, 11, 10].map((day, i) =>
         summary(i + 1, `Jogo ${i + 1}`, { origin: 'steam', timeLastPlayed: played(day) })
       ),
-      summary(21, 'Ilha Perdida', { origin: 'yuzu', timeLastPlayed: played(15) }),
-      summary(22, 'Floresta', { origin: 'yuzu', timeLastPlayed: played(1) })
+      summary(21, 'Ilha Perdida', { timeLastPlayed: played(15), folder: switchFolder }),
+      summary(22, 'Floresta', { timeLastPlayed: played(1), folder: switchFolder })
     ]
     installFakeApi(many, {
       settings: {

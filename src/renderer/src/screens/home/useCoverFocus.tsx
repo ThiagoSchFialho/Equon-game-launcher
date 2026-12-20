@@ -4,7 +4,7 @@ import type { GameSummary } from '../../../../shared/ipc/contract'
 import { HomeArtBackdrop } from '../../components/HomeArtBackdrop'
 import { homeArtUrl, shownHomeArt, useHomeArt } from '../../data/home-art'
 import { useHomeCovers } from '../../data/home-covers'
-import { HOME_FOLDERS, type HomeFolder, type ShelfEntry } from '../../data/home-folders'
+import type { ShelfEntry } from '../../data/home-folders'
 import { useFocusManager } from '../../focus/focus-context'
 import { prefersReducedMotion } from '../../focus/focus-manager'
 
@@ -15,8 +15,8 @@ export const HOME_SCOPE = 'screen:home'
  * `game-card:square:<id>`, and the same id on both screens kept a Home focus in the Library.
  */
 export const homeCardId = (game: GameSummary): string => `home-card:${game.id}`
-/** The focus id of an "Em cima" folder (D-42). */
-export const homeFolderId = (origin: string): string => `home-folder:${origin}`
+/** The focus id of an "Em cima" folder (D-42, D-43), by the folder's id. */
+export const homeFolderId = (folderId: number): string => `home-folder:${folderId}`
 
 /**
  * An item of a Home row as the focus sees it: a key that stays with it when the row changes
@@ -34,9 +34,8 @@ export const gameEntry = (game: GameSummary): CoverEntry => ({
   art: homeArtUrl(game)
 })
 
-/** A folder's key: below the other negative keys (-1 to -4), one per folder. */
-const folderKey = (folder: HomeFolder): number =>
-  -10 - HOME_FOLDERS.findIndex((known) => known.origin === folder.origin)
+/** A folder's key: below the other negative keys (-1 to -4), one per folder id (always 1 or more). */
+const folderKey = (folderId: number): number => -10 - folderId
 
 /** The entries of a shelf; a folder shows the art of its most recently played game. */
 export const shelfEntries = (entries: readonly ShelfEntry[]): CoverEntry[] =>
@@ -44,8 +43,8 @@ export const shelfEntries = (entries: readonly ShelfEntry[]): CoverEntry[] =>
     entry.kind === 'game'
       ? gameEntry(entry.game)
       : {
-          key: folderKey(entry.folder),
-          focusId: homeFolderId(entry.folder.origin),
+          key: folderKey(entry.folder.id),
+          focusId: homeFolderId(entry.folder.id),
           art: entry.folder.games[0] ? homeArtUrl(entry.folder.games[0]) : null
         }
   )

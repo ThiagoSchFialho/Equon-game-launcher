@@ -4,20 +4,29 @@ import { useNavigation } from '../app/navigation'
 import { useGames } from '../data/games'
 import { useRunning } from '../data/running'
 import { t } from '../strings'
-import { OptionsMenu } from './OptionsMenu'
+import { FolderOptionsMenu, type FolderChange } from './GameFolders'
+import { OptionsMenu, type OptionsMenuProps } from './OptionsMenu'
 import { RemoveGameDialog } from './RemoveGameDialog'
 
 /**
  * Options menu for a game card (Home, Library): zerado/oculto and edit for every game (a Steam
  * game edits only its details); remove, with a confirmation (a Steam game may become an exception,
- * D-26); uninstall for installed Steam games, where Steam asks for the confirmation.
+ * D-26); uninstall for installed Steam games, where Steam asks for the confirmation. The user's
+ * Home folders (D-43) only when the Home asks for them: the Library's menu has none (owner
+ * decision, 2026-12-20).
  */
 export function GameOptionsLayer({
   game,
-  onClose
+  onClose,
+  onFoldersChanged
 }: {
   game: GameSummary
   onClose: () => void
+  /**
+   * Only from a Home cover: "Adicionar à pasta" and "Remover da pasta" (D-43). Called once the
+   * game went into a folder, moved or left one; the list is already reloading.
+   */
+  onFoldersChanged?: (change: FolderChange) => void
 }): React.JSX.Element {
   const navigation = useNavigation()
   const { reload, refresh } = useGames()
@@ -51,24 +60,34 @@ export function GameOptionsLayer({
       />
     )
   }
+  const menu: OptionsMenuProps = {
+    title: game.title,
+    beated: game.beated,
+    hidden: game.hidden,
+    onFlags: (flags) => {
+      // The list reloads either way; a failure leaves the flag as it was.
+      void window.equon.games.setFlags(game.id, flags).finally(() => {
+        refresh()
+        onClose()
+      })
+    },
+    onClose,
+    onEdit: () => navigation.openGameForm(game.id),
+    onEditArtwork: () => navigation.openGameArtwork(game.id),
+    onRemove: !running ? () => setConfirming(true) : undefined,
+    onUninstall: steam && game.installed === true && !running ? uninstall : undefined,
+    message
+  }
+  if (!onFoldersChanged) return <OptionsMenu {...menu} />
   return (
-    <OptionsMenu
-      title={game.title}
-      beated={game.beated}
-      hidden={game.hidden}
-      onFlags={(flags) => {
-        // The list reloads either way; a failure leaves the flag as it was.
-        void window.equon.games.setFlags(game.id, flags).finally(() => {
-          refresh()
-          onClose()
-        })
+    <FolderOptionsMenu
+      {...menu}
+      game={game}
+      onFoldersChanged={(change) => {
+        onFoldersChanged(change)
+        refresh()
+        onClose()
       }}
-      onClose={onClose}
-      onEdit={() => navigation.openGameForm(game.id)}
-      onEditArtwork={() => navigation.openGameArtwork(game.id)}
-      onRemove={!running ? () => setConfirming(true) : undefined}
-      onUninstall={steam && game.installed === true && !running ? uninstall : undefined}
-      message={message}
     />
   )
 }

@@ -386,6 +386,33 @@ Regras:
 - A lista "Jogos ignorados" (Configurações › Conexões) mostra só as exceções. Tirar um jogo da lista muda `permanent` para `0`: ele volta do mesmo jeito, no próximo "Atualizar biblioteca".
 - Adicionar uma linha que já existe mantém a primeira data; uma exceção vale mais que uma remoção simples.
 
+### 3.14 `HOME_FOLDERS` (D-43)
+
+Pastas que o usuário cria para o Início na posição "Em cima" (decisões do dono do projeto, 2026-12-20). Migração `0027`.
+
+| Coluna | Tipo | Regras |
+| --- | --- | --- |
+| `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | Nunca reaproveitado: a tela guarda a pasta aberta pelo `id` |
+| `name` | `TEXT NOT NULL UNIQUE COLLATE NOCASE` | Nome exibido, sem espaços nas pontas; `CHECK (length(name) BETWEEN 1 AND 40)`. A aplicação recusa também um nome igual a outro com letras acentuadas em outra caixa ("AÇÃO" e "ação") |
+
+### 3.15 `HOME_FOLDER_GAMES` (D-43)
+
+A pasta de cada jogo. Migração `0027`.
+
+| Coluna | Tipo | Regras |
+| --- | --- | --- |
+| `game_id` | `INTEGER PRIMARY KEY` | FK → `GAMES.id`, `ON DELETE CASCADE`. Chave primária: um jogo fica em **uma pasta no máximo** |
+| `folder_id` | `INTEGER NOT NULL` | FK → `HOME_FOLDERS.id`, `ON DELETE CASCADE`; índice próprio |
+
+Regras (3.14 e 3.15):
+
+- Um jogo fica em uma pasta no máximo (decisão do dono do projeto, que substituiu uma primeira versão em que podia ficar em várias). Pôr o jogo em outra pasta o **move**: a linha dele passa a apontar para a pasta nova. Pôr na pasta em que ele já está não muda nada.
+- **Uma pasta nunca fica vazia:** dois gatilhos apagam a pasta quando sai o último jogo dela: `home_folder_games_last_out` quando a linha é apagada ("Remover da pasta" ou a exclusão do jogo, que dispara o gatilho pela cascata) e `home_folder_games_moved_out` quando o jogo vai para outra pasta.
+- `create` cria a pasta e põe o jogo nela (tirando-o da pasta em que estava) na **mesma transação**.
+- A sincronização (Steam, pastas de ROMs) nunca lê nem escreve estas tabelas, e upserts de `GAMES` não apagam linhas, então as pastas sobrevivem a qualquer sincronização.
+- A migração `0027` transformou as pastas automáticas da D-42 em duas pastas destas: "Nintendo Switch", com todos os jogos de origem `yuzu`, e "PlayStation 2", com todos os de `ps2` (ocultos e não instalados também), cada uma só se houvesse jogo. Não existem mais pastas automáticas: um jogo dessas origens adicionado depois não entra em pasta nenhuma.
+- Uma pasta só aparece no Início com um jogo instalado e não oculto; as outras continuam existindo.
+
 ---
 
 ## 4. Fontes de dados
@@ -456,7 +483,7 @@ API REST v2 com chave pessoal gratuita. Fornece capa quadrada e logo (e, para jo
 
 ## 6. Integridade, exclusão e migrações
 
-- Excluir um jogo remove, em cascata, conquistas, ligações de gênero, configuração de lançamento, sessões e artes. Os arquivos de arte no cache devem ser removidos pela aplicação. Jogos Steam também podem ser removidos, opcionalmente como exceção (3.13).
+- Excluir um jogo remove, em cascata, conquistas, ligações de gênero, configuração de lançamento, sessões, artes e o lugar dele nas pastas do Início (uma pasta que fica vazia é apagada, 3.15). Os arquivos de arte no cache devem ser removidos pela aplicação. Jogos Steam também podem ser removidos, opcionalmente como exceção (3.13).
 - Gêneros órfãos podem permanecer; limpeza é opcional e nunca urgente.
 - Toda mudança de schema exige migração versionada. Alterações que o SQLite não faz no lugar usam o padrão criar-copiar-renomear, com chaves estrangeiras desligadas fora da transação.
 - Fazer cópia do arquivo do banco antes de aplicar migrações: quando há migração pendente em um banco existente, o launcher grava `equon.sqlite.v<versão>.bak` com `VACUUM INTO`; se essa cópia falhar, nenhuma migração roda.

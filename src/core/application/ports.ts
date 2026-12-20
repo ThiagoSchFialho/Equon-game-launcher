@@ -6,6 +6,7 @@ import type {
   Game,
   GameArtwork,
   Genre,
+  HomeFolder,
   InstallState,
   LaunchConfig,
   Origin,
@@ -30,6 +31,26 @@ export interface OriginRepository {
   rename(key: OriginKey, name: string): Origin
   /** Fails for built-in origins and for origins that still have games. */
   delete(key: OriginKey): void
+}
+
+/**
+ * The user's Home folders (D-43). A game is in one folder at most. Every write is one
+ * transaction; the database deletes a folder when its last game leaves, whatever took it out.
+ */
+export interface HomeFolderRepository {
+  /** Each game's folder; games in no folder are left out. */
+  folderByGame(): Map<number, HomeFolder>
+  /** One game's folder, or null. */
+  folderOf(gameId: number): HomeFolder | null
+  /**
+   * Creates a folder with this game in it, out of the folder it was in; the name is trimmed and
+   * unique, case ignored.
+   */
+  create(name: string, gameId: number): HomeFolder
+  /** Puts the game in this folder, out of the one it was in; the same folder changes nothing. */
+  moveGame(folderId: number, gameId: number): void
+  /** Takes the game out of its folder; the last one out deletes it. No folder changes nothing. */
+  removeGame(gameId: number): void
 }
 
 /** Executables and ROM folders the user configured for supported emulators (§3.12). */

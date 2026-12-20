@@ -27,6 +27,7 @@ export const summary = (
   artwork: [],
   artworkVersion: null,
   achievementPercent: null,
+  folder: null,
   ...extra
 })
 
@@ -96,6 +97,7 @@ export function installFakeApi(
     app?: Partial<EquonApi['app']>
     games?: Partial<EquonApi['games']>
     origins?: Partial<EquonApi['origins']>
+    homeFolders?: Partial<EquonApi['homeFolders']>
     emulators?: Partial<EquonApi['emulators']>
     files?: Partial<EquonApi['files']>
     settings?: Partial<EquonApi['settings']>
@@ -110,6 +112,12 @@ export function installFakeApi(
   // No opening screen (D-35) in screen tests; its own test turns it back on.
   SPLASH_TIMING.enabled = false
   const runningListeners = new Set<(ids: number[]) => void>()
+  // Home folders (D-43): ids past any a test gives; a game is in one folder at most.
+  let nextFolderId = 100
+  const setFolder = (gameId: number, folder: GameSummary['folder']): void => {
+    const i = games.findIndex((game) => game.id === gameId)
+    if (i >= 0) games[i] = { ...games[i], folder }
+  }
   const api: EquonApi = {
     app: {
       getInfo: async () => ({ name: 'equon', version: '0.1.0' }),
@@ -240,6 +248,25 @@ export function installFakeApi(
         return () => runningListeners.delete(listener)
       },
       ...overrides.games
+    },
+    // Works on the games given, like main: each change replaces the game, so a refresh shows it.
+    homeFolders: {
+      create: vi.fn(async (name: string, gameId: number) => {
+        const folder = { id: nextFolderId++, name: name.trim() }
+        setFolder(gameId, folder)
+        return { ok: true as const, data: folder }
+      }),
+      moveGame: vi.fn(async (folderId: number, gameId: number) => {
+        const folder = games.find((game) => game.folder?.id === folderId)?.folder
+        if (!folder) return { ok: false as const, error: { code: 'not-found' } }
+        setFolder(gameId, folder)
+        return { ok: true as const, data: null }
+      }),
+      removeGame: vi.fn(async (gameId: number) => {
+        setFolder(gameId, null)
+        return { ok: true as const, data: null }
+      }),
+      ...overrides.homeFolders
     },
     origins: {
       list: async () => origins,

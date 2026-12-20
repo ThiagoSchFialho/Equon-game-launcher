@@ -37,6 +37,9 @@ import {
   originListSchema,
   originsCreateArgs,
   originsRemoveArgs,
+  homeFoldersCreateArgs,
+  homeFoldersMoveArgs,
+  homeFolderInfoSchema,
   originsRenameArgs,
   resultSchema,
   runningIdsSchema,
@@ -599,6 +602,29 @@ export function registerIpcHandlers(origin: AppOrigin, deps: IpcDeps): void {
     IpcChannel.originsRemove,
     createValidatedHandler(originsRemoveArgs, nullResult, trusted, (key) =>
       service.removeOrigin(key)
+    )
+  )
+
+  // Home folders (D-43)
+  ipcMain.handle(
+    IpcChannel.homeFoldersCreate,
+    createValidatedHandler(
+      homeFoldersCreateArgs,
+      resultSchema(homeFolderInfoSchema),
+      trusted,
+      (name, gameId) => service.createHomeFolder(name, gameId)
+    )
+  )
+  ipcMain.handle(
+    IpcChannel.homeFoldersMoveGame,
+    createValidatedHandler(homeFoldersMoveArgs, nullResult, trusted, (folderId, gameId) =>
+      service.moveToHomeFolder(folderId, gameId)
+    )
+  )
+  ipcMain.handle(
+    IpcChannel.homeFoldersRemoveGame,
+    createValidatedHandler(gameIdArgs, nullResult, trusted, (gameId) =>
+      service.removeFromHomeFolder(gameId)
     )
   )
 

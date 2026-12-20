@@ -69,6 +69,9 @@ export const IpcChannel = {
   originsCreate: 'origins:create',
   originsRename: 'origins:rename',
   originsRemove: 'origins:remove',
+  homeFoldersCreate: 'home-folders:create',
+  homeFoldersMoveGame: 'home-folders:move-game',
+  homeFoldersRemoveGame: 'home-folders:remove-game',
   emulatorsList: 'emulators:list',
   emulatorsSet: 'emulators:set',
   emulatorsSetRomDirectory: 'emulators:set-rom-directory',
@@ -317,6 +320,9 @@ export const HOME_GAMES_LIMIT = 12
  * changing the setting (owner decision).
  */
 export const TOP_HOME_GAMES_LIMIT = 8
+
+/** The longest name of a Home folder (D-43); core/domain/home-folder.ts checks the same. */
+export const HOME_FOLDER_NAME_MAX = 40
 /** In the order they are offered, the order of the screen: top, middle, bottom. */
 export const HOME_COVER_POSITIONS = ['top', 'center', 'bottom'] as const
 export type HomeCoverPosition = (typeof HOME_COVER_POSITIONS)[number]
@@ -481,6 +487,14 @@ export interface GameSummary {
   artworkVersion: string | null
   /** 0–100 of the known achievements; null when none are known (not the same as 0). */
   achievementPercent: number | null
+  /** The user's Home folder it is in (D-43), or null; a game is in one at most. */
+  folder: HomeFolderInfo | null
+}
+
+/** A folder the user made for the "Em cima" Home (D-43). */
+export interface HomeFolderInfo {
+  id: number
+  name: string
 }
 
 export interface AchievementSummary {
@@ -765,6 +779,18 @@ export interface EquonApi {
     /** Takes the opening image off the screen; a game already started goes on. */
     cancelLaunchCover(): Promise<void>
     onLaunchCoverChanged(listener: (active: boolean) => void): () => void
+  }
+  /**
+   * The user's Home folders (D-43). Each game's folder comes with games.list; a folder exists
+   * only while it has a game, so the last one out deletes it.
+   */
+  homeFolders: {
+    /** A new folder with this game in it, out of its old one; the name must be new, case ignored. */
+    create(name: string, gameId: number): Promise<Result<HomeFolderInfo>>
+    /** Puts the game in this folder, out of the one it was in. */
+    moveGame(folderId: number, gameId: number): Promise<Result<null>>
+    /** Takes the game out of its folder. */
+    removeGame(gameId: number): Promise<Result<null>>
   }
   origins: {
     list(): Promise<OriginInfo[]>

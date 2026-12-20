@@ -10,6 +10,7 @@ import {
   createEmulatorRepository,
   createGameRepository,
   createGenreRepository,
+  createHomeFolderRepository,
   createLaunchConfigRepository,
   createOriginRepository
 } from '../../../src/infrastructure/persistence'
@@ -30,6 +31,7 @@ beforeEach(() => {
     achievements: createAchievementRepository(db),
     configs: createLaunchConfigRepository(db),
     emulators: createEmulatorRepository(db),
+    homeFolders: createHomeFolderRepository(db),
     inspector: { stateOf: () => 'file' },
     steamLiveState: (appId) => steamLive.get(appId) ?? null
   }
@@ -69,7 +71,8 @@ describe('game queries', () => {
           hidden: false,
           artwork: ['cover_square'],
           artworkVersion: null,
-          achievementPercent: null
+          achievementPercent: null,
+          folder: null
         },
         {
           id: hidden.id,
@@ -84,11 +87,28 @@ describe('game queries', () => {
           hidden: true,
           artwork: [],
           artworkVersion: null,
-          achievementPercent: null
+          achievementPercent: null,
+          folder: null
         }
       ].sort((a, b) => a.title.localeCompare(b.title))
     )
     expect(gameSummaryListSchema.safeParse(list).success).toBe(true)
+  })
+
+  it('gives each game its Home folder, in the list and in the details (D-43)', () => {
+    const game = deps.games.create({ origin: 'manual', title: 'Celeste' })
+    const other = deps.games.create({ origin: 'manual', title: 'Hades' })
+    const loose = deps.games.create({ origin: 'manual', title: 'Portal' })
+    const indie = deps.homeFolders.create('Indie', other.id)
+    deps.homeFolders.moveGame(indie.id, game.id)
+    const list = listGameSummaries(deps)
+    expect(list.find((g) => g.id === game.id)?.folder).toEqual(indie)
+    expect(list.find((g) => g.id === other.id)?.folder).toEqual(indie)
+    expect(list.find((g) => g.id === loose.id)?.folder).toBeNull()
+    expect(gameSummaryListSchema.safeParse(list).success).toBe(true)
+    const details = getGameDetails(deps, game.id)
+    expect(details?.folder).toEqual(indie)
+    expect(gameDetailsSchema.safeParse(details).success).toBe(true)
   })
 
   it('lists the achievement percentage, telling 0% from no known achievements', () => {

@@ -74,11 +74,6 @@ export const t = {
     showAll: 'Mostrar todos os jogos',
     /** The same item once every game shows: back to the limit (owner decision). */
     showLess: 'Mostrar menos',
-    /** "Em cima"'s folders (D-42), by origin key. */
-    folders: {
-      yuzu: 'Nintendo Switch',
-      ps2: 'PlayStation 2'
-    },
     folderGames: (count: number) => (count === 1 ? 'Pasta com 1 jogo' : `Pasta com ${count} jogos`),
     spotlight: {
       recent: 'Últimas conquistas',
@@ -143,6 +138,9 @@ export const t = {
     unmarkBeaten: 'Desmarcar como zerado',
     hide: 'Ocultar jogo',
     unhide: 'Mostrar jogo',
+    /** The user's Home folders (D-43). */
+    addToFolder: 'Adicionar à pasta',
+    removeFromFolder: 'Remover da pasta',
     flagFailed: 'Não foi possível salvar a alteração.',
     edit: 'Editar jogo',
     editArtwork: 'Editar artes',
@@ -290,6 +288,17 @@ export const t = {
     empty: 'Nenhum arquivo compatível nesta pasta.',
     error: 'Não foi possível abrir esta pasta.',
     truncated: 'Mostrando os primeiros 2000 itens.'
+  },
+  /** "Adicionar à pasta" and "Remover da pasta" in a game's options menu (D-43). */
+  homeFolders: {
+    addTitle: 'Adicionar à pasta',
+    create: 'Criar nova pasta',
+    newName: 'Nome da pasta',
+    failed: 'Não foi possível salvar a alteração.',
+    errors: {
+      'duplicate-name': 'Já existe uma pasta com este nome.',
+      'invalid-name': 'Dê um nome à pasta.'
+    } as Record<string, string>
   },
   origins: {
     title: 'Origens',

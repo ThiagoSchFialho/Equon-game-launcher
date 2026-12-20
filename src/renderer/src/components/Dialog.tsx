@@ -96,7 +96,8 @@ export function ChoiceDialog({
   items,
   onClose,
   footer,
-  width
+  width,
+  initialFocus
 }: {
   id: string
   title: string
@@ -105,10 +106,14 @@ export function ChoiceDialog({
   footer?: ReactNode
   /** Wide for lists of long names; narrow by default. */
   width?: 'narrow' | 'wide'
+  /** The item focused first, by id, when coming back to the list; else the selected one. */
+  initialFocus?: string
 }): React.JSX.Element {
   const initial = Math.max(
     0,
-    items.findIndex((item) => item.selected)
+    initialFocus !== undefined
+      ? items.findIndex((item) => item.id === initialFocus)
+      : items.findIndex((item) => item.selected)
   )
   return (
     <DialogFrame id={id} title={title} onClose={onClose} width={width}>

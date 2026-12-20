@@ -24,6 +24,7 @@ import homeLimitGames from './0023_home_limit_games.sql?raw'
 import displayTitle from './0024_display_title.sql?raw'
 import emulatorPcsx2 from './0025_emulator_pcsx2.sql?raw'
 import theGamesDb from './0026_thegamesdb.sql?raw'
+import homeFolders from './0027_home_folders.sql?raw'
 
 export interface Migration {
   version: number
@@ -58,5 +59,6 @@ export const migrations: readonly Migration[] = [
   { version: 23, name: '0023_home_limit_games', sql: homeLimitGames },
   { version: 24, name: '0024_display_title', sql: displayTitle },
   { version: 25, name: '0025_emulator_pcsx2', sql: emulatorPcsx2 },
-  { version: 26, name: '0026_thegamesdb', sql: theGamesDb }
+  { version: 26, name: '0026_thegamesdb', sql: theGamesDb },
+  { version: 27, name: '0027_home_folders', sql: homeFolders }
 ]

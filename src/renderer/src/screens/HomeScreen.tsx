@@ -6,6 +6,7 @@ import {
 } from '../../../shared/ipc/contract'
 import { hasSection, useNavigation } from '../app/navigation'
 import { Footer, type Hint } from '../components/Footer'
+import type { FolderChange } from '../components/GameFolders'
 import { GameOptionsLayer } from '../components/GameOptionsLayer'
 import { StateMessage } from '../components/StateMessage'
 import { TopBar } from '../components/TopBar'
@@ -85,7 +86,7 @@ export function HomeScreen(): React.JSX.Element {
   // "Em cima" limits to 8 and offers "Mostrar todos os jogos" after them (owner decisions).
   const limit = position === 'top' ? TOP_HOME_GAMES_LIMIT : HOME_GAMES_LIMIT
   const limited = covers.limited && !(position === 'top' && homeCovers.showAll)
-  // "Em cima" groups the Switch and PS2 games in folders (D-42); the limit counts each folder as
+  // "Em cima" groups games in the user's folders (D-42, D-43); the limit counts each folder as
   // one item, like a game (owner decision).
   const shelf =
     position === 'top' ? topShelf(all, limited ? limit : null, homeCovers.openFolder) : null
@@ -108,28 +109,58 @@ export function HomeScreen(): React.JSX.Element {
       ? null
       : next.kind === 'game'
         ? homeCardId(next.game)
-        : homeFolderId(next.folder.origin)
+        : homeFolderId(next.folder.id)
     homeCovers.setShowAll(true)
   }
   // A on a folder (D-42): it opens with the focus on its first game, closing any other; A on an
   // open folder closes it, the focus staying on it.
   const toggleFolder = (folder: HomeFolder): void => {
-    if (homeCovers.openFolder === folder.origin) {
+    if (homeCovers.openFolder === folder.id) {
       homeCovers.setOpenFolder(null)
       return
     }
     const first = folder.games[0]
     pendingFocus.current = first ? homeCardId(first) : null
-    homeCovers.setOpenFolder(folder.origin)
+    homeCovers.setOpenFolder(folder.id)
   }
   // "Mostrar menos": back to 8, the focus on "Mostrar todos", which takes its place.
   const showLess = (): void => {
     pendingFocus.current = SHOW_ALL_ID
     homeCovers.setShowAll(false)
   }
+  // "Adicionar à pasta" or "Remover da pasta" (D-43): once the list comes back changed, the focus
+  // follows the game, to its cover when it shows (on its own, or in the open folder) or else to
+  // its folder. A game taken or moved out of the open folder closes it, so the focus, which stays
+  // in an open folder (D-42), is not left outside one; until the list is back it waits there.
+  const follow = useRef<{ gameId: number; before: GameSummary[] } | null>(null)
+  const foldersChanged = (change: FolderChange): void => {
+    if (games.status === 'ready') follow.current = { gameId: change.gameId, before: games.data }
+    const left = change.from
+    if (left !== null && left !== change.to && homeCovers.openFolder === left) {
+      pendingFocus.current = homeFolderId(left)
+      homeCovers.setOpenFolder(null)
+    }
+  }
   // Before the screen is painted: otherwise the shelf showed one frame with the focus past the
   // last game, where "Mostrar todos" was, and slid back to the 11th (owner's report).
   useLayoutEffect(() => {
+    const pending = follow.current
+    if (pending && games.status === 'ready' && games.data !== pending.before) {
+      follow.current = null
+      pendingFocus.current = null
+      const entries = shelf?.entries ?? []
+      const target =
+        entries.find((entry) => entry.kind === 'game' && entry.game.id === pending.gameId) ??
+        entries.find(
+          (entry) =>
+            entry.kind === 'folder' && entry.folder.games.some((game) => game.id === pending.gameId)
+        )
+      if (target) {
+        manager.focus(
+          target.kind === 'game' ? homeCardId(target.game) : homeFolderId(target.folder.id)
+        )
+      }
+    }
     if (!pendingFocus.current) return
     manager.focus(pendingFocus.current)
     pendingFocus.current = null
@@ -226,7 +257,13 @@ export function HomeScreen(): React.JSX.Element {
         <main className="screen__main">{content}</main>
         <Footer hints={menuGame ? MENU_HINTS : hints(directLaunch)} />
       </div>
-      {menuGame && <GameOptionsLayer game={menuGame} onClose={() => setMenuGame(null)} />}
+      {menuGame && (
+        <GameOptionsLayer
+          game={menuGame}
+          onClose={() => setMenuGame(null)}
+          onFoldersChanged={foldersChanged}
+        />
+      )}
     </FocusScope>
   )
 }

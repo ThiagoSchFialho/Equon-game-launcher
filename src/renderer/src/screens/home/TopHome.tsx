@@ -60,13 +60,13 @@ export function TopHome({
   const openFolder = open?.kind === 'folder' ? open.folder : null
   const inOpenFolder =
     openFolder !== null &&
-    (focusedId === homeFolderId(openFolder.origin) ||
+    (focusedId === homeFolderId(openFolder.id) ||
       openFolder.games.some((game) => homeCardId(game) === focusedId))
   useScreenActions({
     back:
       inOpenFolder && openFolder
         ? () => {
-            manager.focus(homeFolderId(openFolder.origin))
+            manager.focus(homeFolderId(openFolder.id))
             onFolder(openFolder)
           }
         : undefined

@@ -18,6 +18,7 @@ import {
   createGameRepository,
   createGenreRepository,
   createLaunchConfigRepository,
+  createHomeFolderRepository,
   createOriginRepository,
   createSessionRepository,
   createSteamIgnoredRepository,
@@ -92,6 +93,7 @@ export function createServices(
   const configs = createLaunchConfigRepository(db)
   const sessions = createSessionRepository(db)
   const origins = createOriginRepository(db)
+  const homeFolders = createHomeFolderRepository(db)
   const artwork = createArtworkRepository(db)
   const emulators = createEmulatorRepository(db)
   const achievements = createAchievementRepository(db)
@@ -351,6 +353,7 @@ export function createServices(
       achievements,
       configs,
       emulators,
+      homeFolders,
       inspector,
       steamLiveState: (appId) => adapter.liveState(appId)
     },
@@ -360,6 +363,7 @@ export function createServices(
       configs,
       origins,
       emulators,
+      homeFolders,
       uow,
       inspector,
       runner,

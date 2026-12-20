@@ -28,6 +28,7 @@ const game = (id: number, title: string, extra: Partial<GameSummary> = {}): Game
   artwork: [],
   artworkVersion: null,
   achievementPercent: null,
+  folder: null,
   ...extra
 })
 

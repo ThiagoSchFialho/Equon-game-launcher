@@ -8,6 +8,7 @@ import {
   HOME_COVER_MAX,
   HOME_COVER_MIN,
   HOME_COVER_POSITIONS,
+  HOME_FOLDER_NAME_MAX,
   STEAM_GALLERY_KINDS,
   type AchievementsOverview,
   type AchievementSyncStatus,
@@ -22,6 +23,7 @@ import {
   type GameSummary,
   type HomeArtSettings,
   type HomeCoverSettings,
+  type HomeFolderInfo,
   type IgnoredSteamGameInfo,
   type BackgroundActivity,
   type LibraryRefreshInfo,
@@ -367,6 +369,9 @@ export const settingsInfoSchema = z.strictObject({
 export const originsCreateArgs = z.tuple([z.string().max(100)])
 export const originsRenameArgs = z.tuple([originKey, z.string().max(100)])
 export const originsRemoveArgs = z.tuple([originKey])
+/** The keyboard stops at the limit; the name is trimmed in main, so a little room for spaces. */
+export const homeFoldersCreateArgs = z.tuple([z.string().max(HOME_FOLDER_NAME_MAX * 2), id])
+export const homeFoldersMoveArgs = z.tuple([id, id])
 export const emulatorsSetArgs = z.tuple([originKey, path])
 export const emulatorsRemoveArgs = z.tuple([originKey])
 export const emulatorsSetRomDirectoryArgs = z.tuple([originKey, path.nullable()])
@@ -391,6 +396,11 @@ export const appInfoSchema = z.strictObject({
 
 export const artworkKindSchema = z.enum(ARTWORK_KINDS)
 
+export const homeFolderInfoSchema = z.strictObject({
+  id,
+  name: z.string().min(1).max(HOME_FOLDER_NAME_MAX)
+}) satisfies z.ZodType<HomeFolderInfo>
+
 const gameSummaryShape = {
   id,
   title: z.string(),
@@ -404,7 +414,8 @@ const gameSummaryShape = {
   hidden: z.boolean(),
   artwork: z.array(artworkKindSchema),
   artworkVersion: z.string().nullable(),
-  achievementPercent: z.number().min(0).max(100).nullable()
+  achievementPercent: z.number().min(0).max(100).nullable(),
+  folder: homeFolderInfoSchema.nullable()
 }
 
 export const gameSummarySchema = z.strictObject(gameSummaryShape) satisfies z.ZodType<GameSummary>

@@ -6,6 +6,7 @@ import {
   type FileInspector,
   type GameRepository,
   type GenreRepository,
+  type HomeFolderRepository,
   type LaunchConfigRepository,
   type OriginRepository
 } from '../../core/application'
@@ -14,6 +15,7 @@ import {
   EMULATORS,
   emulatorForOrigin,
   type Game,
+  type HomeFolder,
   type LaunchConfig,
   type SteamLiveState
 } from '../../core/domain'
@@ -27,6 +29,8 @@ export interface GameQueryDeps {
   achievements: AchievementRepository
   configs: LaunchConfigRepository
   emulators: EmulatorRepository
+  /** The user's Home folders (D-43). */
+  homeFolders: HomeFolderRepository
   inspector: FileInspector
   /** Live manifest state of a Steam game (D-12); never stored. */
   steamLiveState(appId: number): SteamLiveState
@@ -62,7 +66,8 @@ function toSummary(
   originNames: Map<string, string>,
   artworkKinds: Map<number, GameSummary['artwork']>,
   artworkVersions: Map<number, string>,
-  achievements: AchievementRepository
+  achievements: AchievementRepository,
+  folder: HomeFolder | null
 ): GameSummary {
   return {
     id: game.id,
@@ -77,7 +82,8 @@ function toSummary(
     hidden: game.hidden,
     artwork: artworkKinds.get(game.id) ?? [],
     artworkVersion: artworkVersions.get(game.id) ?? null,
-    achievementPercent: achievements.progress(game.id).percent
+    achievementPercent: achievements.progress(game.id).percent,
+    folder: folder ? { ...folder } : null
   }
 }
 
@@ -93,7 +99,10 @@ export function listGameSummaries(deps: GameQueryDeps): GameSummary[] {
   const names = originNameMap(deps)
   const kinds = deps.artwork.listKinds()
   const versions = deps.artwork.listVersions()
-  return deps.games.list().map((g) => toSummary(g, names, kinds, versions, deps.achievements))
+  const folders = deps.homeFolders.folderByGame()
+  return deps.games
+    .list()
+    .map((g) => toSummary(g, names, kinds, versions, deps.achievements, folders.get(g.id) ?? null))
 }
 
 export function getGameDetails(deps: GameQueryDeps, id: number): GameDetails | null {
@@ -109,7 +118,8 @@ export function getGameDetails(deps: GameQueryDeps, id: number): GameDetails | n
       originNameMap(deps),
       deps.artwork.listKinds(),
       deps.artwork.listVersions(),
-      deps.achievements
+      deps.achievements,
+      deps.homeFolders.folderOf(id)
     ),
     description: game.description,
     developer: game.developer,
