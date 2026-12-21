@@ -263,15 +263,22 @@ depois que o foco para por 150 ms.
     opção na hora, para cima ou B volta ao atalho. Também só no "Em cima"
     (D-42, D-43), os jogos que o usuário pôs em pastas ficam nelas, cada
     pasta no lugar do seu jogo jogado mais recentemente. A pasta tem o tamanho, o foco e as transformações
-    de uma capa, com um mosaico 2×2 das capas quadradas dos seus 4 jogos
-    mais recentes sobre o mesmo quadrado escuro meio transparente do
-    atalho, que aparece como uma linha fina entre elas; numa pasta com
+    de uma capa, mas desenhada como uma pasta, para não parecer uma capa
+    (pedidos do dono, a partir de imagens dele): uma aba no alto, à
+    esquerda, com o canto de cima arredondado e o lado direito descendo
+    em curva (um "S" arredondado nas duas pontas) até o topo do corpo, e
+    embaixo dela o corpo, os dois com uma borda mais clara
+    (`--color-text-primary` a 55%) e um degradê meio transparente, só um
+    pouco mais claro em cima (o dono pediu a parte clara mais escura e
+    mais transparente). A borda do corpo passa por baixo da aba. O corpo tem um mosaico 2×2 das capas
+    quadradas dos 4 jogos mais recentes da pasta; numa pasta com
     menos de quatro jogos, as casas que sobram ficam escuras. Em foco, o
     nome mostra o nome da pasta, o fundo é a arte do
     jogo mais recente dela e não há painel. A abre a pasta: os jogos dela
     aparecem logo depois, como capas normais, mas 20 px (`--space-5`) mais
     baixos e surgindo aos poucos, e as capas seguintes andam para o lado.
-    Sobre eles, uma linha fina escura (3 px, `--color-background`), com as
+    Sobre eles, uma linha fina (3 px) com a mesma borda e o mesmo degradê
+    da pasta (sem a transparência, pedido do dono), com as
     pontas arredondadas e 3 px abaixo do topo das outras capas, vai da
     borda esquerda do primeiro à borda direita do último e acompanha as
     capas no mesmo movimento (pedido e decisões do dono do projeto). O

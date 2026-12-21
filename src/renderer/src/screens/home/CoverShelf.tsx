@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { GameSummary } from '../../../../shared/ipc/contract'
 import { Artwork } from '../../components/Artwork'
 import { GameCard } from '../../components/GameCard'
@@ -22,6 +23,16 @@ import './CoverShelf.css'
 
 /** A folder's mosaic shows the covers of its most recently played games (owner decision, D-42). */
 const MOSAIC_CELLS = 4
+
+/*
+ * A folder's tab (owner request, after an image of theirs): a round top left corner, a flat top,
+ * then an S down to the body's top, round at both ends. The view box has the tab's proportions
+ * (CoverShelf.css, .home-shelf__folder-tab), so the curves keep their shape. The edge leaves the
+ * bottom open: the body's border runs there.
+ */
+const TAB_VIEW_BOX = '0 0 370 70'
+const TAB_EDGE = 'M0 70 V22 A22 22 0 0 1 22 0 H280 C315 0 325 70 370 70'
+const TAB_FILL = `${TAB_EDGE} Z`
 
 /**
  * "Capas da home" › Embaixo and Em cima (D-27): a shelf close to the footer, or mirrored close
@@ -289,8 +300,9 @@ function ShelfShortcut({
 }
 
 /**
- * A folder of "Em cima" (D-42, D-43), drawn as a cover: a 2×2 mosaic of the square covers of its most
- * recently played games (owner decision), the cells left dark when it has fewer than four.
+ * A folder of "Em cima" (D-42, D-43), in a cover's square: a tab on top and a body under it with a
+ * 2×2 mosaic of the square covers of its most recently played games (owner decisions), the cells
+ * left dark when it has fewer than four.
  */
 function ShelfFolder({
   folder,
@@ -315,6 +327,8 @@ function ShelfFolder({
     scroll: 'none'
   })
   const shown = folder.games.slice(0, MOSAIC_CELLS)
+  // One gradient per folder, with an id an SVG url() takes as it is.
+  const tabGradient = `home-folder-tab-${useId().replace(/[^\w-]/g, '')}`
   return (
     <button
       ref={setElement}
@@ -327,22 +341,41 @@ function ShelfFolder({
       tabIndex={-1}
       {...mouse}
     >
-      {Array.from({ length: MOSAIC_CELLS }, (_, i) => {
-        const game = shown[i]
-        return game ? (
-          <Artwork
-            key={game.id}
-            gameId={game.id}
-            kind="cover_square"
-            available={game.artwork}
-            version={game.artworkVersion}
-            title={game.title}
-            className="home-shelf__folder-cell"
-          />
-        ) : (
-          <span key={`empty:${i}`} className="home-shelf__folder-cell" />
-        )
-      })}
+      <svg
+        className="home-shelf__folder-tab"
+        viewBox={TAB_VIEW_BOX}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={tabGradient} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="home-shelf__folder-tab-top" />
+            <stop offset="1" className="home-shelf__folder-tab-bottom" />
+          </linearGradient>
+        </defs>
+        <path d={TAB_FILL} fill={`url(#${tabGradient})`} />
+        <path d={TAB_EDGE} className="home-shelf__folder-tab-edge" />
+      </svg>
+      <span className="home-shelf__folder-body">
+        <span className="home-shelf__folder-mosaic">
+          {Array.from({ length: MOSAIC_CELLS }, (_, i) => {
+            const game = shown[i]
+            return game ? (
+              <Artwork
+                key={game.id}
+                gameId={game.id}
+                kind="cover_square"
+                available={game.artwork}
+                version={game.artworkVersion}
+                title={game.title}
+                className="home-shelf__folder-cell"
+              />
+            ) : (
+              <span key={`empty:${i}`} className="home-shelf__folder-cell" />
+            )
+          })}
+        </span>
+      </span>
     </button>
   )
 }

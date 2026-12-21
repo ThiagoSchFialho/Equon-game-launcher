@@ -209,8 +209,9 @@ limitações, condições de teste e método de inicialização suportado.
     ignorar a tela do jogo na home e limitar os jogos na home, alteradas
     ali na hora.
 -   Também só no "Em cima" (D-42, D-43), os jogos que o usuário pôs em
-    pastas ficam nelas, desenhadas como capas com um mosaico das capas dos
-    jogos delas, cada uma no lugar do seu jogo jogado mais recentemente. O A abre a
+    pastas ficam nelas, do tamanho de uma capa, mas desenhadas como
+    pastas (com uma aba em cima) com um mosaico das capas dos jogos
+    delas, cada uma no lugar do seu jogo jogado mais recentemente. O A abre a
     pasta e leva o foco ao primeiro jogo dela; os jogos aparecem logo
     depois da pasta, 20 px mais baixos, com uma linha fina por cima deles.
     Com a pasta aberta, o foco não sai dos jogos dela (só desce para o

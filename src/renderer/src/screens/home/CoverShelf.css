@@ -30,6 +30,16 @@
   --edge: 13.625rem;
   /* From the near edge (the footer, or the top bar with "Em cima"), with room for the ring. */
   --row-edge: calc(var(--space-4) + var(--space-2));
+  /*
+   * A folder's look (D-42, owner requests), which the line over an open folder's games shares: a
+   * lighter border, thinner than at first (1px at 1920×1080, before a cover's scale), and a
+   * gradient whose light end was made darker and more see-through than at first.
+   */
+  --folder-line: 0.0625rem;
+  --folder-edge: color-mix(in srgb, var(--color-text-primary) 55%, transparent);
+  --folder-light: color-mix(in srgb, var(--color-text-secondary) 20%, var(--color-surface-raised));
+  --folder-top: color-mix(in srgb, var(--folder-light) 75%, transparent);
+  --folder-bottom: color-mix(in srgb, var(--color-background) 90%, transparent);
   position: relative;
   height: 100%;
   /* Covers off screen are cut sideways only: with "Em cima" the shade goes up behind the top bar. */
@@ -143,25 +153,78 @@
 }
 
 /*
- * A folder of "Em cima" (D-42), drawn as a cover: a 2×2 mosaic of its games' square covers
- * (owner decision) on the shortcut's dark see-through square, which shows as a thin line between
- * them.
+ * A folder of "Em cima" (D-42), in a cover's square so it moves and takes the focus ring like one,
+ * drawn so it does not look like a cover (owner requests, after images of theirs): a tab at the
+ * top left, and under it the body, a see-through gradient a little lighter at the top, both with a
+ * lighter border. The body holds a 2×2 mosaic of its games' square covers (owner decision). Sizes
+ * are parts of the square, so they follow the size of the covers ("Capas da home").
  */
 .home-shelf__folder {
+  /* The tab's height; the body takes the rest of the square. */
+  --folder-tab: 7%;
+  aspect-ratio: 1 / 1;
+}
+
+/*
+ * The tab (TAB_EDGE in CoverShelf.tsx): as wide as its view box (370 × 70) for its height, and half
+ * a line lower, so its edge meets the body's border on it.
+ */
+.home-shelf__folder-tab {
+  position: absolute;
+  top: calc(var(--folder-line) / 2);
+  left: 7%;
+  width: calc(var(--folder-tab) * 370 / 70);
+  height: var(--folder-tab);
+  overflow: visible;
+}
+
+/* A little lighter than the body's top, which it runs into. */
+.home-shelf__folder-tab-top {
+  stop-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--color-text-secondary) 26%, var(--color-surface-raised)) 80%,
+    transparent
+  );
+}
+
+.home-shelf__folder-tab-bottom {
+  stop-color: var(--folder-top);
+}
+
+.home-shelf__folder-tab-edge {
+  fill: none;
+  stroke: var(--folder-edge);
+  stroke-width: var(--folder-line);
+  vector-effect: non-scaling-stroke;
+}
+
+.home-shelf__folder-body {
+  position: absolute;
+  top: var(--folder-tab);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  border: var(--folder-line) solid var(--folder-edge);
+  border-radius: var(--radius-card);
+  background: linear-gradient(to bottom, var(--folder-top), var(--folder-bottom));
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
+}
+
+/* Square cells: the body is wider than tall, so the sides have more room than top and bottom. */
+.home-shelf__folder-mosaic {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
-  gap: var(--space-1);
-  padding: var(--space-1);
+  gap: 4%;
+  height: 88%;
   aspect-ratio: 1 / 1;
-  background: color-mix(in srgb, var(--color-background) 75%, transparent);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
 }
 
 .home-shelf__folder-cell {
   min-width: 0;
   min-height: 0;
-  /* The folder's corner minus the line around the cells, so the curves stay parallel. */
   border-radius: calc(var(--radius-card) - var(--space-1));
   overflow: hidden;
 }
@@ -232,13 +295,14 @@ span.home-shelf__folder-cell {
 }
 
 /*
- * A thin dark line with round ends over an open folder's games (owner requests, D-42), 3px under
+ * A thin line with round ends over an open folder's games (owner requests, D-42), 3px under
  * the other covers' top, from the first game's left edge to the last one's right edge.
- * It follows the covers in the same animation, with transforms only: a 1rem body stretched by
+ * It follows the covers in the same animation, with transforms only: a body scaled to
  * --span, the games' width in rem, between two round ends that only move (a stretched round end
  * would not stay round). The width as a number needs the sizes as numbers too (--card-width-n,
  * --card-gap-n, set with --small-scale in CoverShelf.tsx): x(end) - x(start), worked out as for
- * --x, plus the last cover's width. Opaque, so where the ends meet the body never shows.
+ * --x, plus the last cover's width. Opaque, so where the ends meet the body never shows; with a
+ * folder's border and gradient (owner request, below).
  */
 .home-shelf__folder-line {
   --rel: var(--rel-start);
@@ -264,6 +328,10 @@ span.home-shelf__folder-cell {
   pointer-events: none;
 }
 
+/*
+ * Each piece with a folder's border and gradient (owner request). The gradient is the folder's
+ * without its see-through part, so the body, over the inner half of each end, hides it whole.
+ */
 .home-shelf__folder-line::before,
 .home-shelf__folder-line::after,
 .home-shelf__folder-line-body {
@@ -272,11 +340,12 @@ span.home-shelf__folder-cell {
   left: 0;
   top: 0;
   height: 100%;
-  background: var(--color-background);
+  border: var(--folder-line) solid var(--folder-edge);
+  background: linear-gradient(to bottom, var(--folder-light), var(--color-background));
   transition: transform var(--motion-screen) var(--motion-easing);
 }
 
-/* The round ends: a circle at each edge. */
+/* The round ends: a circle at each edge, its inner half under the body. */
 .home-shelf__folder-line::before,
 .home-shelf__folder-line::after {
   width: var(--thickness);
@@ -291,12 +360,19 @@ span.home-shelf__folder-cell {
   transform: translateX(calc(var(--x) + var(--span) * 1rem - var(--thickness)));
 }
 
-/* Between the ends' centres, stretched. */
+/* Between the ends' centres, stretched, over both ends; its border only on top and bottom. */
 .home-shelf__folder-line-body {
-  width: 1rem;
+  z-index: 1;
+  border-right: none;
+  border-left: none;
+  /*
+   * 100rem shrunk to the span, not 1rem stretched: with a fractional rem (1280×720, a window), a
+   * 1rem box drawn a fraction of a pixel short, stretched 40 times, left a gap before the right end.
+   */
+  width: 100rem;
   transform-origin: left center;
   transform: translateX(calc(var(--x) + var(--thickness) / 2))
-    scaleX(calc(var(--span) - var(--thickness-n)));
+    scaleX(calc((var(--span) - var(--thickness-n)) / 100));
 }
 
 /* 10px under the small covers: its bottom level with the focused cover's bottom. */
